@@ -32,18 +32,18 @@ $script = $script ?? "";
                         <div class="col-6 col-md-4">
                             <h2 class="pk-footer-title">Bantuan</h2>
                             <ul class="list-unstyled d-grid gap-2 mb-0">
-                                <li><a href="#faq">Pusat Bantuan</a></li>
-                                <li><a href="#faq">FAQ</a></li>
-                                <li><a href="mailto:support@pasarkampus.id">Kontak Kami</a></li>
+                                <li><a href="<?= route('/#faq') ?>">Pusat Bantuan</a></li>
+                                <li><a href="<?= route('/#faq') ?>">FAQ</a></li>
+                                <li><a href="<?= route('/kontak') ?>">Kontak Kami</a></li>
                             </ul>
                         </div>
 
                         <div class="col-6 col-md-4">
                             <h2 class="pk-footer-title">Dukungan</h2>
                             <ul class="list-unstyled d-grid gap-2 mb-0">
-                                <li><a href="#" data-pk-alert="Kebijakan Privasi: Data kampus dan identitas mahasiswa dilindungi.">Kebijakan</a></li>
-                                <li><a href="#" data-pk-alert="Panduan COD: Selalu lakukan serah terima di area kampus yang ramai pada jam operasional kampus.">Panduan Keamanan COD</a></li>
-                                <li><a href="#" data-pk-alert="Syarat &amp; Ketentuan PasarKampus: Hanya untuk barang legal &amp; tidak melanggar hukum.">Syarat &amp; Ketentuan</a></li>
+                                <li><a href="<?= route('/kebijakan') ?>">Kebijakan</a></li>
+                                <li><a href="<?= route('/panduan-keamanan-cod') ?>">Panduan Keamanan COD</a></li>
+                                <li><a href="<?= route('/syarat-ketentuan') ?>">Syarat &amp; Ketentuan</a></li>
                             </ul>
                         </div>
                     </div>
