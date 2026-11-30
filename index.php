@@ -80,9 +80,6 @@ if ($realPagesPath === false) {
 $candidates = [];
 if ($route === '') {
     $candidates[] = $pagesPath . '/index.php';
-} elseif (in_array($route, ['kontak', 'kontak-kami', 'kebijakan', 'panduan-cod', 'panduan-keamanan-cod', 'syarat-ketentuan'], true)) {
-    $_GET['page'] = $route;
-    $candidates[] = $pagesPath . '/index.php';
 } elseif (preg_match('/\\.php\\z/', $route) === 1) {
     $candidates[] = $pagesPath . '/' . $route;
 } else {
