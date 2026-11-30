@@ -22,17 +22,22 @@ function get_session() {
 }
 
 /**
- * Login URL for an unauthenticated bounce. Carries the current request as
- * `?redirect=` so login can return the visitor to where they were going.
+ * Login URL for an unauthenticated bounce. Carries the current request (or
+ * pending form redirect / custom return path) as `?redirect=` so login can
+ * return the visitor to where they were going.
  */
-function login_redirect_url(string $target = '/login'): string
+function login_redirect_url(string $target = '/login', ?string $returnTo = null): string
 {
 	if ($target !== '/login') {
 		return $target;
 	}
 
-	$current = current_request_path();
-	if ($current === '' || redirect_target($current) === '') {
+	$postRedirect = redirect_target($_POST['redirect'] ?? '');
+	$current = $returnTo !== null && redirect_target($returnTo) !== ''
+		? redirect_target($returnTo)
+		: ($postRedirect !== '' ? $postRedirect : current_request_path());
+
+	if ($current === '' || $current === '/' || redirect_target($current) === '') {
 		return $target;
 	}
 

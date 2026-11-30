@@ -68,7 +68,7 @@ $email = esc($_POST['email'] ?? '');
                 </div>
 
                 <footer class="text-center small text-secondary mt-3">
-                    Belum punya akun? <a class="fw-bold" href="<?= route('register') ?>">Daftar</a>
+                    Belum punya akun? <a class="fw-bold" href="<?= esc(route('/register' . ($redirectTarget !== '' ? '?redirect=' . rawurlencode($redirectTarget) : ''))) ?>">Daftar</a>
                 </footer>
             </form>
         </div>

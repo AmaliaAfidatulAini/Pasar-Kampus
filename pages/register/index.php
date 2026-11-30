@@ -1,7 +1,11 @@
 <?php
 $session = get_session();
+$redirectTarget = redirect_target($_GET['redirect'] ?? '');
 if (isset($session['user_id'])) {
-    redirect(($session['role'] ?? '') === 'admin' ? '/admin' : '/', 302);
+    if (($session['role'] ?? '') === 'admin') {
+        redirect('/admin', 302);
+    }
+    redirect($redirectTarget !== '' ? $redirectTarget : '/', 302);
 }
 
 $email = esc($_POST['email'] ?? '');
@@ -31,6 +35,7 @@ $email = esc($_POST['email'] ?? '');
             </header>
 
             <form id="regAuthForm" method="POST" action="<?= route('/register/post') ?>">
+                <input type="hidden" name="redirect" value="<?= esc($redirectTarget) ?>">
                 <fieldset class="border-0 p-0 m-0">
                     <legend class="visually-hidden">Registration details</legend>
 
@@ -55,7 +60,7 @@ $email = esc($_POST['email'] ?? '');
                 </div>
 
                 <footer class="text-center small text-secondary mt-3">
-                    Sudah punya akun? <a class="fw-bold" href="<?= route('login') ?>">Masuk</a>
+                    Sudah punya akun? <a class="fw-bold" href="<?= esc(route('/login' . ($redirectTarget !== '' ? '?redirect=' . rawurlencode($redirectTarget) : ''))) ?>">Masuk</a>
                 </footer>
             </form>
         </div>

@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 use Azolee\Validator\Validator;
 
+function register_target(): string
+{
+    return redirect_target($_POST['redirect'] ?? '');
+}
+
 $session = get_session();
 if (isset($session['user_id'])) {
-    redirect(($session['role'] ?? '') === 'admin' ? '/admin' : '/', 302);
+    $target = register_target();
+    redirect(($session['role'] ?? '') === 'admin' ? '/admin' : ($target !== '' ? $target : '/'), 302);
 }
 
 function process(): void
@@ -39,18 +45,22 @@ function process(): void
         "fetch"
     );
 
+    $target = register_target();
     flash('success', 'Akun berhasil dibuat! Silakan masuk.');
-    redirect('/login', 303);
+    redirect('/login' . ($target !== '' ? '?redirect=' . rawurlencode($target) : ''), 303);
 }
 
 function handle(): void
 {
+    $target = register_target();
+    $failureUrl = '/register' . ($target !== '' ? '?redirect=' . rawurlencode($target) : '');
+
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-        redirect('/register', 303);
+        redirect($failureUrl, 303);
     }
 
     process();
-    redirect('/register', 303);
+    redirect($failureUrl, 303);
 }
 
 handle();

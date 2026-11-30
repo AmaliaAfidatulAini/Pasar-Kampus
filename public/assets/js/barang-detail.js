@@ -85,3 +85,31 @@
 		}
 	});
 })();
+
+/* Auto-open modal if redirected with action parameter after login */
+(() => {
+	const openModalFromUrl = () => {
+		const params = new URLSearchParams(window.location.search);
+		const action = params.get('action');
+		if (!action) return;
+
+		const modalId = action === 'beli' ? 'buyModal' : (action === 'nego' ? 'offerModal' : null);
+		if (!modalId) return;
+
+		const modalEl = document.getElementById(modalId);
+		if (modalEl && window.bootstrap) {
+			bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+			params.delete('action');
+			const newSearch = params.toString();
+			const newUrl = window.location.pathname + (newSearch ? '?' + newSearch : '') + window.location.hash;
+			window.history.replaceState({}, '', newUrl);
+		}
+	};
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', openModalFromUrl);
+	} else {
+		openModalFromUrl();
+	}
+})();
