@@ -323,6 +323,8 @@ SELECT
     COALESCE(seller.name, 'Penjual Kampus') AS seller_name,
     seller.phone AS seller_phone,
     COALESCE(seller.location, 'Area Kampus') AS seller_location,
+    seller.district AS seller_district,
+    seller.subdistrict AS seller_subdistrict,
     i.invoice_id,
     i.pay,
     i."return" AS change_amount,
@@ -348,6 +350,8 @@ LEFT JOIN LATERAL (
 ) buyer ON TRUE
 LEFT JOIN LATERAL (
     SELECT prof.name, prof.phone,
+        NULLIF(TRIM(prof.district), '') AS district,
+        NULLIF(TRIM(prof.subdistrict), '') AS subdistrict,
         COALESCE(
             NULLIF(CONCAT_WS(', ',
                 NULLIF(TRIM(prof.district), ''),

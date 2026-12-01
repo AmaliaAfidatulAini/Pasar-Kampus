@@ -1,0 +1,70 @@
+/* Design read: onboarding wizard for newly registered PasarKampus students,
+   Operate mode, PasarKampus navy/surface, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+   Layout is Bootstrap utilities; only what utilities cannot express lives here. */
+
+.pk-onb-count {
+	font-variant-numeric: tabular-nums;
+}
+
+/* The checkbox row is the label itself, so the whole tile toggles the box. */
+.pk-onb-check {
+	cursor: pointer;
+}
+
+/* .border reads --bs-border-color, so retinting the token needs no !important. */
+.pk-onb-check:hover,
+.pk-onb-check:has(input:checked) {
+	--bs-border-color: var(--pk-navy);
+}
+
+.pk-onb-check:has(input:checked) {
+	background: var(--bs-primary-bg-subtle);
+}
+
+/* Buttons carry icons, so they need inline-flex. Set here rather than with a
+   display utility: Bootstrap's d-* classes are !important and would beat
+   [hidden] { display: none !important } on the buttons that toggle hidden. */
+.pk-onb-actions .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .5rem;
+}
+
+.btn svg,
+.input-group-text svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+@media (max-width: 575.98px) {
+	.pk-onb-actions .btn {
+		width: 100%;
+	}
+}
+
+/* A step swap replaces the content in place; a short fade-up tells the eye
+   that the panel changed instead of teleporting. 8px and 240ms: enough to
+   read as motion, short enough not to delay the next field. */
+@keyframes pk-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.pk-onb-enter {
+	animation: pk-fade-up .24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
+	}
+}

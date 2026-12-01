@@ -18,17 +18,20 @@ $dbProductId = (int) $product['id'];
 $buyerId = $session['user_id'] ?? null;
 $isOwner = $isLoggedIn && $buyerId !== null && (int) $product['user_id'] === (int) $buyerId;
 $isAvailable = $product['lifecycle'] === 'Belum Terjual';
+$sold = in_array((string) $product['lifecycle'], ['Appointment', 'Pickup', 'Done'], true);
 
 $viewer = fetch(executeQuery('SELECT * FROM product_viewer_state(?, ?)', [$dbProductId, (int) ($buyerId ?? 0)]));
 $viewerOffer = is_array($viewer) && $viewer['offer_id'] !== null ? $viewer : null;
 $viewerPurchaseId = is_array($viewer) && $viewer['purchase_id'] !== null ? (int) $viewer['purchase_id'] : 0;
 
-$state = 'guest';
+$state = $sold ? 'sold' : 'guest';
 if ($isLoggedIn) {
     if ($isOwner) {
         $state = 'owner';
     } elseif ($viewerPurchaseId > 0) {
         $state = 'purchase';
+    } elseif ($sold) {
+        $state = 'sold';
     } elseif (!$isAvailable) {
         $state = 'unavailable';
     } elseif ($viewerOffer !== null && $viewerOffer['offer_status'] === 'OPEN' && (int) $viewerOffer['offer_stage'] === 2) {
@@ -38,6 +41,15 @@ if ($isLoggedIn) {
     } else {
         $state = 'default';
     }
+}
+
+$viewerInvoiceId = 0;
+if ($state === 'purchase' && $product['lifecycle'] === 'Done') {
+    $invoiceRow = fetch(executeQuery(
+        'SELECT invoice_id FROM v_purchase_history WHERE purchase_id = ?',
+        [$viewerPurchaseId]
+    ));
+    $viewerInvoiceId = is_array($invoiceRow) ? (int) $invoiceRow['invoice_id'] : 0;
 }
 
 $wa = preg_replace('/\D/', '', (string) $product['seller_phone']);
@@ -181,6 +193,11 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
                         </div>
                     <?php elseif ($state === 'owner'): ?>
                         
+                    <?php elseif ($state === 'sold'): ?>
+                        <div class="alert alert-warning small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
+                            <i data-lucide="alert-octagon" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
+                            <span>Barang ini sudah terjual</span>
+                        </div>
                     <?php elseif ($state === 'unavailable'): ?>
                         <div class="row g-2 mt-3">
                             <div class="col-12 d-grid">
@@ -188,22 +205,43 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
                             </div>
                         </div>
                     <?php elseif ($state === 'purchase'): ?>
-                        <div class="alert alert-success small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
-                            <i data-lucide="circle-check-big" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
-                            <span>Pembelian diajukan <strong><?= esc(format_rupiah((int) ($viewer['purchase_amount'] ?? 0))) ?></strong> &middot; menunggu konfirmasi penjual.</span>
-                        </div>
-                        <div class="row g-2 mt-3">
-                            <div class="col-12 col-sm-6 d-grid">
-                                <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="https://wa.me/<?= esc($wa) ?>?text=<?= esc(rawurlencode('Halo, saya sudah mengajukan pembelian untuk ' . (string) $product['title'] . ' di PasarKampus.')) ?>" target="_blank" rel="noopener">
-                                    <i data-lucide="message-circle" class="pk-icon" aria-hidden="true"></i><span>Kontak Penjual</span>
-                                </a>
+                        <?php if ($product['lifecycle'] === 'Done'): ?>
+                            <div class="alert alert-warning small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
+                                <i data-lucide="alert-octagon" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
+                                <span>Barang ini sudah terjual</span>
                             </div>
-                            <div class="col-12 col-sm-6 d-grid">
-                                <a class="btn btn-lg btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/riwayat/detail?id=' . $viewerPurchaseId)) ?>">
-                                    <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Detail Pembelian</span>
-                                </a>
+                            <div class="row g-2 mt-3">
+                                <div class="col-12 d-grid">
+                                    <a class="btn btn-lg btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/invoice?id=' . $viewerInvoiceId)) ?>">
+                                        <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Lihat Invoice</span>
+                                    </a>
+                                </div>
                             </div>
-                        </div>
+                        <?php else: ?>
+                            <?php if ($product['lifecycle'] === 'Pickup'): ?>
+                                <div class="alert alert-info small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
+                                    <i data-lucide="info" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
+                                    <span>Pembelian telah dikonfirmasi! pergi ke detail pembelian untuk melihat lokasi pickup.</span>
+                                </div>
+                            <?php else: ?>
+                                <div class="alert alert-success small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
+                                    <i data-lucide="circle-check-big" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
+                                    <span>Pembelian diajukan <strong><?= esc(format_rupiah((int) ($viewer['purchase_amount'] ?? 0))) ?></strong> &middot; menunggu konfirmasi penjual.</span>
+                                </div>
+                            <?php endif; ?>
+                            <div class="row g-2 mt-3">
+                                <div class="col-12 col-sm-6 d-grid">
+                                    <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="https://wa.me/<?= esc($wa) ?>?text=<?= esc(rawurlencode('Halo, saya sudah mengajukan pembelian untuk ' . (string) $product['title'] . ' di PasarKampus.')) ?>" target="_blank" rel="noopener">
+                                        <i data-lucide="message-circle" class="pk-icon" aria-hidden="true"></i><span>Kontak Penjual</span>
+                                    </a>
+                                </div>
+                                <div class="col-12 col-sm-6 d-grid">
+                                    <a class="btn btn-lg btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/riwayat/detail?id=' . $viewerPurchaseId)) ?>">
+                                        <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Detail Pembelian</span>
+                                    </a>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     <?php elseif ($state === 'final'): ?>
                         <div class="alert alert-warning small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
                             <i data-lucide="undo-2" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
@@ -304,7 +342,7 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4">
             <div class="modal-header p-4">
-                <h2 class="modal-title h5 fw-bold text-primary" id="buyModalTitle">Ajukan Pembelian COD</h2>
+                <h2 class="modal-title h5 fw-bold text-primary" id="buyModalTitle">Beli Sekarang</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form id="buyForm" method="post" action="<?= esc(route('/tawaran/post')) ?>">
@@ -317,12 +355,11 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
                         <strong class="text-body-emphasis"><?= esc($product['title']) ?></strong>
                         seharga
                         <strong class="text-body-emphasis"><?= esc(format_rupiah($price)) ?></strong>
-                        dengan metode COD di area kampus.
                     </p>
                 </div>
                 <div class="modal-footer p-4">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Ajukan Pembelian</button>
+                    <button type="submit" class="btn btn-primary">Beli</button>
                 </div>
             </form>
         </div>

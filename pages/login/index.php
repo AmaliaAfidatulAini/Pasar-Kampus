@@ -26,7 +26,7 @@ $email = esc($_POST['email'] ?? '');
     <link rel="stylesheet" href="<?= asset('css/flasher.css') ?>">
 </head>
 
-<body class="bg-primary d-flex align-items-center justify-content-center min-vh-100 p-3">
+<body class="pk-auth-bg d-flex align-items-center justify-content-center min-vh-100 p-3">
     <?php Component::include('common/flasher'); ?>
 
     <main class="card border-0 rounded-4 shadow-lg w-100" style="max-width: 440px">

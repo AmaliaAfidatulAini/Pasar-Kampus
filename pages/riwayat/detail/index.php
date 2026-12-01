@@ -37,6 +37,34 @@ $productUrl = route('/barang/detail?id=' . (int) $purchase['product_id']);
 $invoiceUrl = route('/invoice?id=' . (int) $purchase['invoice_id']);
 $selfUrl = route('/riwayat/detail?id=' . $purchaseId);
 
+// Map default view: the seller's area, with the town fixed to Malang.
+$malangKecamatan = ['blimbing', 'kedungkandang', 'klojen', 'lowokwaru', 'sukun'];
+$sellerParts = array_values(array_filter([
+    trim((string) ($purchase['seller_district'] ?? '')),
+    trim((string) ($purchase['seller_subdistrict'] ?? '')),
+], static fn (string $part): bool => $part !== ''));
+$sellerKecamatan = null;
+foreach ($sellerParts as $part) {
+    if (in_array(mb_strtolower($part), $malangKecamatan, true)) {
+        $sellerKecamatan = $part;
+        break;
+    }
+}
+$sellerKelurahan = null;
+foreach ($sellerParts as $part) {
+    if ($part !== $sellerKecamatan) {
+        $sellerKelurahan = $part;
+        break;
+    }
+}
+$sellerAreaQuery = implode(', ', array_values(array_filter(
+    $sellerKecamatan === null ? $sellerParts : [$sellerKelurahan, $sellerKecamatan],
+    static fn (?string $part): bool => $part !== null && $part !== ''
+)));
+if ($sellerAreaQuery !== '') {
+    $sellerAreaQuery .= ', Malang, Jawa Timur, Indonesia';
+}
+
 $datetime = static fn (string $value): string => format_tanggal($value) . ', ' . date('H:i', strtotime($value));
 
 $statusMeta = [
@@ -92,12 +120,8 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                                     <td><?= esc((string) $purchase['product_title']) ?></td>
                                 </tr>
                                 <tr>
-                                    <th scope="row">Jumlah</th>
+                                    <th scope="row">Harga</th>
                                     <td><?= esc(format_rupiah((int) $purchase['amount'])) ?></td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Tanggal Transaksi</th>
-                                    <td><?= esc(format_tanggal((string) $purchase['created_at'])) ?></td>
                                 </tr>
                                 <tr>
                                     <th scope="row">Dibuat</th>
@@ -152,14 +176,15 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                 </div>
             </section>
 
-            <section class="card rounded-3" aria-labelledby="mapTitle">
+            <section class="card rounded-3<?= $isSeller && $status === 'appointment' ? ' bg-warning bg-opacity-10 border-warning' : '' ?>" aria-labelledby="mapTitle">
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold text-primary mb-3" id="mapTitle">Titik Temu</h2>
                     <div id="meetingBody"
                         data-editable="<?= $canSetMeeting ? '1' : '0' ?>"
                         data-lat="<?= $meetingSet ? esc((string) $purchase['meeting_lat']) : '' ?>"
                         data-lng="<?= $meetingSet ? esc((string) $purchase['meeting_lng']) : '' ?>"
-                        data-default-lat="-6.8915" data-default-lng="107.6107"
+                        data-default-lat="-7.9666" data-default-lng="112.6326"
+                        data-area-query="<?= esc($sellerAreaQuery) ?>"
                         data-geocode="<?= esc(route('/riwayat/geocode')) ?>">
                         <?php if ($meetingSet): ?>
                             <div class="pk-map" id="meetMap" role="img" aria-label="Peta lokasi titik temu"></div>

@@ -830,3 +830,61 @@ img {
 }
 .pk-gap-note__value { font-size: 1.5rem; font-weight: 800; line-height: 1; color: var(--pk-navy); }
 .pk-gap-note__label { font-size: .875rem; color: var(--pk-muted); }
+
+/* 13. Auth shell — login, register, and onboarding.
+   The navy field is a single colour on purpose; pattern.png is a transparent-
+   backed white doodle tile, so repeating it over the navy needs no blend mode.
+   The tile rides a fixed pseudo-element at low opacity: it stays a texture
+   behind the card instead of competing with it, and `isolation` keeps the
+   negative z-index inside this element's own stacking context. */
+.pk-auth-bg {
+	--pk-auth-tile: 260px;
+	position: relative;
+	isolation: isolate;
+	background-color: var(--pk-navy);
+}
+
+/* The drift moves background-position by exactly one tile toward the bottom
+   right, so the last frame is pixel-identical to the first and the loop has
+   no visible jump. Animating position (not transform) means the layer never
+   has to be oversized to hide its own edges. At 260px per cycle this is a
+   slow crawl, not motion; raise the duration to slow it further. */
+@keyframes pk-auth-drift {
+	to {
+		background-position: var(--pk-auth-tile) var(--pk-auth-tile);
+	}
+}
+
+.pk-auth-bg::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	background-image: url("../img/pattern.png");
+	background-repeat: repeat;
+	background-size: var(--pk-auth-tile) auto;
+	background-position: 0 0;
+	opacity: .1;
+	pointer-events: none;
+	z-index: -1;
+	animation: pk-auth-drift 80s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pk-auth-bg::before {
+		animation: none;
+	}
+}
+
+/* 14. Searchable select — .pk-combobox wraps a text input, a hidden input, and
+   a listbox. The list is fixed so an overflow:hidden card cannot clip it; the
+   script positions it against the input on open. Shared by /my and /user. */
+.pk-combobox__list {
+	position: fixed;
+	z-index: 1050;
+	margin: 0;
+	overflow: auto;
+}
+
+.pk-combobox__list [role="option"] {
+	cursor: pointer;
+}

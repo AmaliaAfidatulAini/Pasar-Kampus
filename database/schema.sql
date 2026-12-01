@@ -2,7 +2,7 @@
 -- Target database must be created beforehand; this file never drops or creates databases.
 
 DROP TABLE IF EXISTS invoice, attachments, reports, offer, purchase,
-    products_tags, products, tags, user_preferences, categories,
+    products_tags, products, tags, user_preferences, categories, campuses,
     social_media, user_profiles, users CASCADE;
 
 CREATE TABLE users (
@@ -19,17 +19,27 @@ CREATE TABLE users (
 
 CREATE TABLE user_profiles (
     profile_id SERIAL PRIMARY KEY,
-    user_id INT,
+    user_id INT NOT NULL,
     attachment_id INT,
     name VARCHAR(255) NOT NULL,
-    phone VARCHAR(50),
-    campus VARCHAR(255),
-    student_number VARCHAR(50),
-    subdistrict VARCHAR(255),
-    district VARCHAR(200),
+    phone VARCHAR(50) NOT NULL,
+    campus VARCHAR(255) NOT NULL,
+    student_number VARCHAR(50) NOT NULL,
+    subdistrict VARCHAR(255) NOT NULL,
+    district VARCHAR(200) NOT NULL,
+    default_lat NUMERIC(9, 6),
+    default_lng NUMERIC(9, 6),
     CONSTRAINT fk_user_profiles_users FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    CONSTRAINT chk_user_profiles_default_pair CHECK (
+        (default_lat IS NULL AND default_lng IS NULL)
+        OR (default_lat IS NOT NULL AND default_lng IS NOT NULL)
+    ),
+    CONSTRAINT chk_user_profiles_default_range CHECK (
+        (default_lat IS NULL OR default_lat BETWEEN -90 AND 90)
+        AND (default_lng IS NULL OR default_lng BETWEEN -180 AND 180)
+    ),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE social_media (
@@ -45,6 +55,13 @@ CREATE TABLE social_media (
 CREATE TABLE categories (
     categories_id SERIAL PRIMARY KEY,
     category_name VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE campuses (
+    campus_id SERIAL PRIMARY KEY,
+    campus_name VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

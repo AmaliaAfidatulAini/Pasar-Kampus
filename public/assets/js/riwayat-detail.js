@@ -23,7 +23,14 @@
 		const defaultLng = Number(body.dataset.defaultLng);
 		const initialLat = body.dataset.lat === '' ? null : Number(body.dataset.lat);
 		const initialLng = body.dataset.lng === '' ? null : Number(body.dataset.lng);
+		const areaQuery = (body.dataset.areaQuery || '').trim();
 		let marker = null;
+		let areaLayer = null;
+		let areaData = null;
+		let areaLabel = '';
+		let areaRequest = null;
+		let userPicked = false;
+		let confirming = false;
 
 		const setHint = (text) => {
 			if (hint) hint.textContent = text;
@@ -34,14 +41,84 @@
 		} else {
 			const hasPoint = initialLat !== null && initialLng !== null;
 			const center = hasPoint ? [initialLat, initialLng] : [defaultLat, defaultLng];
-			const map = window.L.map(mapEl, { scrollWheelZoom: false }).setView(center, hasPoint ? 16 : 14);
+			const map = window.L.map(mapEl, { scrollWheelZoom: false }).setView(center, hasPoint ? 16 : 12);
+			// Scroll-zoom arms on interaction and disarms on any click outside the
+			// map, so a wheel gesture aimed at the page still scrolls the page.
+			// Capture phase is required: Leaflet stops propagation for clicks on
+			// markers and controls, which would otherwise never reach the container.
+			// Focus listeners also arm it, so a keyboard user gets it by tabbing in.
+			const mapBox = map.getContainer();
+			const armZoom = () => map.scrollWheelZoom.enable();
+			const disarmZoom = () => map.scrollWheelZoom.disable();
+			document.addEventListener('mousedown', (event) => {
+				if (mapBox.contains(event.target)) {
+					armZoom();
+				} else {
+					disarmZoom();
+				}
+			}, true);
+			mapBox.addEventListener('focusin', armZoom);
+			mapBox.addEventListener('focusout', (event) => {
+				if (!mapBox.contains(event.relatedTarget)) disarmZoom();
+			});
 
 			window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 				maxZoom: 19,
 				attribution: '&copy; OpenStreetMap',
 			}).addTo(map);
 
-			const setPoint = (lat, lng, recenter) => {
+			const inRing = (lng, lat, ring) => {
+				let inside = false;
+				for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+					const [xi, yi] = ring[i];
+					const [xj, yj] = ring[j];
+					if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+						inside = !inside;
+					}
+				}
+				return inside;
+			};
+
+			const inPolygon = (lng, lat, rings) => {
+				if (!Array.isArray(rings) || rings.length === 0 || !inRing(lng, lat, rings[0])) return false;
+				return !rings.slice(1).some((hole) => inRing(lng, lat, hole));
+			};
+
+			const isInsideArea = (lat, lng) => {
+				if (!areaData) return true;
+				const { geojson, bounds } = areaData;
+				if (geojson) {
+					const polygons = geojson.type === 'Polygon' ? [geojson.coordinates] : geojson.coordinates;
+					return polygons.some((rings) => inPolygon(lng, lat, rings));
+				}
+				if (Array.isArray(bounds) && bounds.length === 2) {
+					return lat >= bounds[0][0] && lat <= bounds[1][0] && lng >= bounds[0][1] && lng <= bounds[1][1];
+				}
+				return true;
+			};
+
+			const areaHint = () => (areaLabel === ''
+				? 'Titik temu belum ditentukan. Klik peta atau cari alamat untuk menandainya.'
+				: 'Area penjual: ' + areaLabel + '. Klik peta atau cari alamat untuk menandai titik temu.');
+
+			const clearPoint = () => {
+				if (marker) {
+					marker.remove();
+					marker = null;
+				}
+				if (latInput) latInput.value = '';
+				if (lngInput) lngInput.value = '';
+				if (submitBtn) submitBtn.disabled = true;
+				userPicked = false;
+				if (areaLayer) {
+					map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+				} else {
+					map.setView([defaultLat, defaultLng], 12);
+				}
+				setHint(areaHint());
+			};
+
+			const applyPoint = (lat, lng, recenter) => {
 				if (!marker) {
 					marker = window.L.marker([lat, lng], { draggable: editable }).addTo(map);
 					if (editable) {
@@ -62,10 +139,71 @@
 				setHint('Titik temu: ' + lat.toFixed(5) + ', ' + lng.toFixed(5));
 			};
 
+			const setPoint = async (lat, lng, recenter) => {
+				if (confirming) return;
+				userPicked = true;
+				if (areaRequest) {
+					await areaRequest;
+				}
+				if (!isInsideArea(lat, lng)) {
+					confirming = true;
+					const result = await swal.fire({
+						icon: 'warning',
+						title: 'Titik di luar area',
+						text: 'Titik yang kamu set berada di luar area daerah kamu. Yakin untuk melanjutkan?',
+						showCancelButton: true,
+						confirmButtonText: 'Ya, lanjutkan',
+						cancelButtonText: 'Batal',
+					});
+					confirming = false;
+					if (!result.isConfirmed) {
+						clearPoint();
+						return;
+					}
+				}
+				applyPoint(lat, lng, recenter);
+			};
+
+			const drawArea = (data) => {
+				areaData = { geojson: data.geojson || null, bounds: data.bounds || null };
+				areaLabel = data.label || '';
+				const style = { color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.15 };
+				if (data.geojson) {
+					areaLayer = window.L.geoJSON(data.geojson, { style, interactive: false }).addTo(map);
+				} else if (Array.isArray(data.bounds) && data.bounds.length === 2) {
+					areaLayer = window.L.rectangle(data.bounds, { ...style, interactive: false }).addTo(map);
+				}
+				if (!userPicked) {
+					if (areaLayer) {
+						map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+					} else {
+						map.setView([data.lat, data.lng], 14);
+					}
+				}
+			};
+
+			const loadArea = () => {
+				setHint('Memuat area penjual...');
+				areaRequest = fetch(body.dataset.geocode + '?area=1&q=' + encodeURIComponent(areaQuery))
+					.then((response) => (response.ok ? response.json() : Promise.reject(new Error('area'))))
+					.then((data) => {
+						drawArea(data);
+						if (!userPicked) setHint(areaHint());
+					})
+					.catch(() => {
+						if (!userPicked) setHint(areaHint());
+					});
+				return areaRequest;
+			};
+
 			if (hasPoint) {
 				setPoint(initialLat, initialLng, true);
 			} else {
 				setHint('Titik temu belum ditentukan. Klik peta atau cari alamat untuk menandainya.');
+			}
+
+			if (editable && areaQuery !== '') {
+				loadArea();
 			}
 
 			if (editable) {

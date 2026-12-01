@@ -1,24 +1,24 @@
--- Users Dummy
+-- Users Dummy (password: admin@pasarkampus.local = pasarkampus123, others = 123456789)
 INSERT INTO users ("email", "password", "role")
 VALUES
-('admin@pasarkampus.local', '$2y$10$XxLXRFuSX88JpiXA7PgzyO17h5RCOP55tZVkISaGumKMJ0/yIqEu2', 'admin'),
-('fami@test.com', '$2y$10$XmLljyuVXiOef5xPWFnOresf/Qb6fWvdXJL7L0icuNcoDyYvzKjde', 'user'),
-('sando@test.com', '$2y$10$XmLljyuVXiOef5xPWFnOresf/Qb6fWvdXJL7L0icuNcoDyYvzKjde', 'user'),
-('rani.dummy@pasarkampus.local', '$2y$10$XmLljyuVXiOef5xPWFnOresf/Qb6fWvdXJL7L0icuNcoDyYvzKjde', 'user'),
-('bima.dummy@pasarkampus.local', '$2y$10$XmLljyuVXiOef5xPWFnOresf/Qb6fWvdXJL7L0icuNcoDyYvzKjde', 'user'),
-('nisa.dummy@pasarkampus.local', '$2y$10$XmLljyuVXiOef5xPWFnOresf/Qb6fWvdXJL7L0icuNcoDyYvzKjde', 'user');
+('admin@pasarkampus.local', '$2y$10$bygWf7r/TDEp8SxIdSNXJ.xjuMKSgzzRnCbZ.XeAV47dwnT4XKUcy', 'admin'),
+('fami@test.com', '$2y$10$fXvb8nEKBs7ZRtEsYH6F6.ZwSqzOITQrOPuRDYDQ1voFVqwvxu.gm', 'user'),
+('sando@test.com', '$2y$10$fXvb8nEKBs7ZRtEsYH6F6.ZwSqzOITQrOPuRDYDQ1voFVqwvxu.gm', 'user'),
+('rani.dummy@pasarkampus.local', '$2y$10$fXvb8nEKBs7ZRtEsYH6F6.ZwSqzOITQrOPuRDYDQ1voFVqwvxu.gm', 'user'),
+('bima.dummy@pasarkampus.local', '$2y$10$fXvb8nEKBs7ZRtEsYH6F6.ZwSqzOITQrOPuRDYDQ1voFVqwvxu.gm', 'user'),
+('nisa.dummy@pasarkampus.local', '$2y$10$fXvb8nEKBs7ZRtEsYH6F6.ZwSqzOITQrOPuRDYDQ1voFVqwvxu.gm', 'user');
 
--- User Profiles Dummy
-INSERT INTO user_profiles (user_id, name, student_number, campus, district, subdistrict)
-SELECT users.user_id, profiles.name, profiles.student_number, profiles.campus, profiles.district, profiles.subdistrict
+-- User Profiles Dummy (every column except default_lat/default_lng is required)
+INSERT INTO user_profiles (user_id, name, phone, student_number, campus, district, subdistrict)
+SELECT users.user_id, profiles.name, profiles.phone, profiles.student_number, profiles.campus, profiles.district, profiles.subdistrict
 FROM users
 JOIN (VALUES
-    ('fami@test.com', 'Fami Test', '2251501001', 'Universitas Brawijaya', 'Lowokwaru', 'Ketawanggede'),
-    ('sando@test.com', 'Sando Test', '2251501002', 'Universitas Negeri Malang', 'Klojen', 'Oro-oro Dowo'),
-    ('rani.dummy@pasarkampus.local', 'Rani Putri', '2251501003', 'Universitas Brawijaya', 'Sukun', 'Sukun'),
-    ('bima.dummy@pasarkampus.local', 'Bima Pratama', '2251501004', 'Politeknik Negeri Malang', 'Blimbing', 'Polowijen'),
-    ('nisa.dummy@pasarkampus.local', 'Nisa Rahma', '2251501005', 'Univ. Muhammadiyah Malang', 'Dau', 'Landungsari')
-) AS profiles(email, name, student_number, campus, district, subdistrict) ON profiles.email = users.email;
+    ('fami@test.com', 'Fami Test', '081234567801', '2251501001', 'Universitas Brawijaya', 'Lowokwaru', 'Ketawanggede'),
+    ('sando@test.com', 'Sando Test', '081234567802', '2251501002', 'Universitas Negeri Malang', 'Klojen', 'Oro-oro Dowo'),
+    ('rani.dummy@pasarkampus.local', 'Rani Putri', '081234567803', '2251501003', 'Universitas Brawijaya', 'Sukun', 'Sukun'),
+    ('bima.dummy@pasarkampus.local', 'Bima Pratama', '081234567804', '2251501004', 'Politeknik Negeri Malang', 'Blimbing', 'Polowijen'),
+    ('nisa.dummy@pasarkampus.local', 'Nisa Rahma', '081234567805', '2251501005', 'Universitas Muhammadiyah Malang', 'Dau', 'Landungsari')
+) AS profiles(email, name, phone, student_number, campus, district, subdistrict) ON profiles.email = users.email;
 
 -- Category Dummy
 INSERT INTO categories 
@@ -30,6 +30,26 @@ VALUES
 ('Perlengkapan Kos'),
 ('Pakaian'),
 ('Lainnya');
+
+-- Campus Dummy (Kota Malang)
+INSERT INTO campuses ("campus_name")
+VALUES
+('Universitas Brawijaya'),
+('Universitas Negeri Malang'),
+('Universitas Islam Negeri Maulana Malik Ibrahim Malang'),
+('Politeknik Negeri Malang'),
+('Politeknik Kesehatan Kemenkes Malang'),
+('Universitas Muhammadiyah Malang'),
+('Universitas Islam Malang'),
+('Universitas Merdeka Malang'),
+('Universitas Widyagama Malang'),
+('Universitas PGRI Kanjuruhan Malang'),
+('Universitas Ma Chung'),
+('Universitas Gajayana Malang'),
+('Universitas Wisnuwardhana Malang'),
+('Universitas Tribhuwana Tunggadewi'),
+('Universitas Nahdlatul Ulama Malang'),
+('STIKI Malang');
 
 -- User Preferences dummy
 INSERT INTO user_preferences (profile_id, category_id)

@@ -230,7 +230,9 @@ $badge = [
                                 <div class="flex-grow-1 min-w-0">
                                     <h2 class="h6 fw-bold mb-1 <?= $state === 'ditutup' ? 'text-body-secondary' : 'text-body-emphasis' ?>"><?= esc((string) $item['product_title']) ?></h2>
                                     <div class="d-flex flex-wrap align-items-center gap-2">
-                                        <span class="small text-body-secondary"><?= esc((string) $item['buyer_name']) ?> &middot; <?= esc(format_tanggal((string) $item['created_at'])) ?></span>
+                                        <span class="small text-body-secondary">
+                                            <b><?= esc((string) $item['buyer_name']) ?></b> - <?= esc(format_tanggal((string) $item['created_at'])) ?>
+                                        </span>
                                         <span class="badge rounded-1 <?= esc($badge[$state]['class']) ?> d-inline-flex align-items-center gap-1" data-role="badge">
                                             <i data-lucide="<?= esc($badge[$state]['icon']) ?>" class="pk-icon--xs" aria-hidden="true"></i><?= esc($badge[$state]['label']) ?>
                                         </span>

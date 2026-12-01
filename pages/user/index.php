@@ -49,7 +49,7 @@ $avatarUrl = $hasAvatar ? $avatarUrl : asset('img/profile-placeholder.webp');
         "subtitle" => "Ubah biodata, preferensi, dan password akun",
     ]) ?>
 
-    <form class="card mb-4" id="profile-form" method="post" action="<?= esc(route('/user/post')) ?>">
+    <form class="card mb-4" id="profile-form" method="post" action="<?= esc(route('/user/post')) ?>" data-wilayah="<?= esc(asset('js/lib/wilayah.esm.js')) ?>">
         <div class="card-header p-4">
             <h2 class="h4 fw-bold mb-0 text-primary">Informasi Akun</h2>
         </div>
@@ -119,13 +119,29 @@ $avatarUrl = $hasAvatar ? $avatarUrl : asset('img/profile-placeholder.webp');
                 </fieldset>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold small" for="profile-subdistrict">Desa/Kelurahan</label>
-                    <input class="form-control" id="profile-subdistrict" name="subdistrict" type="text" maxlength="255" value="<?= esc((string) ($profile['subdistrict'] ?? '')) ?>" placeholder="Desa atau kelurahan">
+                    <label class="form-label fw-semibold small" for="profile-district">Kecamatan</label>
+                    <div class="input-group pk-combobox" id="districtBox">
+                        <span class="input-group-text"><i data-lucide="map-pin" style="width: 16px;" aria-hidden="true"></i></span>
+                        <input class="form-control" id="profile-district" type="text" role="combobox"
+                            aria-expanded="false" aria-controls="districtList" aria-autocomplete="list"
+                            autocomplete="off" placeholder="Cari kecamatan"
+                            value="<?= esc((string) ($profile['district'] ?? '')) ?>">
+                        <ul class="pk-combobox__list list-unstyled bg-white border rounded-3 shadow-sm py-1" id="districtList" role="listbox" aria-label="Daftar kecamatan" hidden></ul>
+                        <input type="hidden" name="district" id="districtValue" value="<?= esc((string) ($profile['district'] ?? '')) ?>">
+                    </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold small" for="profile-district">Kecamatan</label>
-                    <input class="form-control" id="profile-district" name="district" type="text" maxlength="200" value="<?= esc((string) ($profile['district'] ?? '')) ?>" placeholder="Kecamatan">
+                    <label class="form-label fw-semibold small" for="profile-subdistrict">Desa/Kelurahan</label>
+                    <div class="input-group pk-combobox" id="subdistrictBox">
+                        <span class="input-group-text"><i data-lucide="building-2" style="width: 16px;" aria-hidden="true"></i></span>
+                        <input class="form-control" id="profile-subdistrict" type="text" role="combobox"
+                            aria-expanded="false" aria-controls="subdistrictList" aria-autocomplete="list"
+                            autocomplete="off" placeholder="Pilih kecamatan dulu"
+                            value="<?= esc((string) ($profile['subdistrict'] ?? '')) ?>" disabled>
+                        <ul class="pk-combobox__list list-unstyled bg-white border rounded-3 shadow-sm py-1" id="subdistrictList" role="listbox" aria-label="Daftar desa/kelurahan" hidden></ul>
+                        <input type="hidden" name="subdistrict" id="subdistrictValue" value="<?= esc((string) ($profile['subdistrict'] ?? '')) ?>">
+                    </div>
                 </div>
             </div>
         </div>
@@ -210,6 +226,7 @@ $avatarUrl = $hasAvatar ? $avatarUrl : asset('img/profile-placeholder.webp');
 
 <?php Component::flush(); ?>
 <script src="<?= asset('js/lib/cropper.min.js') ?>"></script>
+<script src="<?= asset('js/combobox.js') ?>"></script>
 <script src="<?= asset('js/profile.js') ?>"></script>
 <?php $scripts = Component::endFlush(); ?>
 

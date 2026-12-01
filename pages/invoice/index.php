@@ -113,7 +113,6 @@ $invoicedAt = format_tanggal((string) $invoice['invoiced_at']) . ', ' . date('H:
 
             <section class="card rounded-3" aria-labelledby="invoiceActionsTitle">
                 <div class="card-body p-4">
-                    <h2 class="h5 fw-bold text-primary mb-3" id="invoiceActionsTitle">Tindakan</h2>
                     <div class="d-grid gap-2">
                         <a class="btn btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc($detailUrl) ?>">
                             <i data-lucide="arrow-left" class="pk-icon" aria-hidden="true"></i><span>Kembali ke Transaksi</span>

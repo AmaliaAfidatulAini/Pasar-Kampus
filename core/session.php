@@ -14,11 +14,55 @@ function destroy_session() {
 	session_destroy();
 }
 
-function get_session() {
+function get_session(bool $guard = true) {
 	if (session_status() !== PHP_SESSION_ACTIVE) {
 		session_start();
 	}
-	return $_SESSION ?: null;
+
+	$session = $_SESSION ?: null;
+
+	if ($guard && is_array($session)) {
+		session_require_profile($session);
+	}
+
+	return $session;
+}
+
+/**
+ * Non-admin accounts without a profile are sent to onboarding. /my and its POST
+ * endpoint are exempt, otherwise the redirect would loop. Suspended and banned
+ * accounts are left to session_include(), which ends their session with a flash.
+ */
+function session_require_profile(array $session): void
+{
+	if ((int) ($session['user_id'] ?? 0) < 1) {
+		return;
+	}
+	if (($session['role'] ?? '') === 'admin') {
+		return;
+	}
+	if (($session['account_status'] ?? 'Aktif') !== 'Aktif') {
+		return;
+	}
+
+	$path = current_request_path();
+	if ($path === '/my' || str_starts_with($path, '/my/')) {
+		return;
+	}
+
+	static $profiled = [];
+	$userId = (int) $session['user_id'];
+
+	if (!isset($profiled[$userId])) {
+		$profiled[$userId] = fetch(executeQuery(
+			'SELECT 1 FROM user_profiles WHERE user_id = ? LIMIT 1',
+			[$userId]
+		)) !== false;
+	}
+
+	if (!$profiled[$userId]) {
+		redirect('/my', 302);
+	}
 }
 
 /**

@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PasarKampus - Lengkapi akun</title>
+<link rel="stylesheet" href="../assets/css/lib/bootstrap.css">
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/lib/leaflet.css">
+<style>
+/* Design read: onboarding wizard for newly registered PasarKampus students,
+   Operate mode, PasarKampus navy/surface, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+   Layout is Bootstrap utilities; only what utilities cannot express lives here. */
+
+.pk-onb-count {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Searchable combobox: the list is fixed so the card can clip its own corners. */
+.pk-combobox__list {
+	position: fixed;
+	z-index: 1050;
+	margin: 0;
+	overflow: auto;
+}
+
+.pk-combobox__list [role="option"] {
+	cursor: pointer;
+}
+
+/* The checkbox row is the label itself, so the whole tile toggles the box. */
+.pk-onb-check {
+	cursor: pointer;
+}
+
+/* .border reads --bs-border-color, so retinting the token needs no !important. */
+.pk-onb-check:hover,
+.pk-onb-check:has(input:checked) {
+	--bs-border-color: var(--pk-navy);
+}
+
+.pk-onb-check:has(input:checked) {
+	background: var(--bs-primary-bg-subtle);
+}
+
+/* Buttons carry icons, so they need inline-flex. Set here rather than with a
+   display utility: Bootstrap's d-* classes are !important and would beat
+   [hidden] { display: none !important } on the buttons that toggle hidden. */
+.pk-onb-actions .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .5rem;
+}
+
+.btn svg,
+.input-group-text svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+@media (max-width: 575.98px) {
+	.pk-onb-actions .btn {
+		width: 100%;
+	}
+}
+
+/* A step swap replaces the content in place; a short fade-up tells the eye
+   that the panel changed instead of teleporting. 8px and 240ms: enough to
+   read as motion, short enough not to delay the next field. */
+@keyframes pk-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.pk-onb-enter {
+	animation: pk-fade-up .24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
+	}
+}
+</style>
+</head>
+<body class="bg-primary min-vh-100 d-flex align-items-center justify-content-center p-3 p-sm-4">
+<main id="onbCard" class="card border-0 rounded-4 shadow-lg overflow-hidden w-100" style="max-width: 540px">
+	<div class="progress bg-warning" style="height: 8px" role="progressbar" aria-label="Kemajuan pengisian" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
+		<div class="progress-bar bg-success" id="progressFill" style="width: 20%"></div>
+	</div>
+
+	<div class="p-3 p-sm-4">
+		<div class="d-flex align-items-center justify-content-between gap-3">
+			<span class="d-inline-flex align-items-center gap-2">
+				<img src="../assets/img/icon-inv.svg" alt="" width="36" height="32">
+				<span class="fw-bold fs-5">PasarKampus</span>
+			</span>
+			<p class="pk-onb-count m-0 text-body-secondary bg-secondary bg-opacity-10 rounded-2 px-3 py-2" aria-live="polite">
+				<span class="visually-hidden">Langkah</span>
+				<b class="fs-4 fw-bold text-primary" id="stepNow">1</b><span>/5</span>
+			</p>
+		</div>
+
+		<form id="onbForm" class="mt-4" novalidate>
+			<section data-step="1">
+				<h1 class="h4 fw-bold text-center mb-1" tabindex="-1">Biodata</h1>
+				<p class="text-body-secondary small text-center mb-0">Nama dan nomor telepon dipakai penjual untuk menghubungimu.</p>
+				<hr class="my-3">
+
+				<div class="mb-3">
+					<label class="form-label" for="fullName">Nama lengkap</label>
+					<div class="input-group">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="user"></i></span>
+						<input class="form-control" id="fullName" name="name" type="text" maxlength="255" placeholder="Siti Nur Aminah" autocomplete="name" required>
+					</div>
+				</div>
+
+				<div>
+					<label class="form-label" for="phone">Nomor telepon</label>
+					<div class="input-group">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="phone"></i></span>
+						<input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="081234567890" required>
+					</div>
+					<div class="form-text">Dipakai untuk tombol Kontak Penjual.</div>
+				</div>
+			</section>
+
+			<section data-step="2" hidden>
+				<h1 class="h4 fw-bold text-center mb-1" tabindex="-1">Kampus</h1>
+				<p class="text-body-secondary small text-center mb-0">Kampus dipakai untuk menyaring katalog di sekitarmu.</p>
+				<hr class="my-3">
+
+				<div class="mb-3">
+					<label class="form-label" for="campusInput">Kampus</label>
+					<div class="input-group pk-combobox" id="campusBox">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+						<input class="form-control" id="campusInput" type="text" role="combobox"
+							aria-expanded="false" aria-controls="campusList" aria-autocomplete="list"
+							autocomplete="off" placeholder="Cari nama kampus" required>
+						<ul class="pk-combobox__list list-unstyled bg-white border rounded-3 shadow-sm py-1" id="campusList" role="listbox" aria-label="Daftar kampus" hidden></ul>
+						<input type="hidden" name="campus" id="campusValue">
+					</div>
+				</div>
+
+				<div>
+					<label class="form-label" for="studentNumber">NIM</label>
+					<div class="input-group">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="id-card"></i></span>
+						<input class="form-control" id="studentNumber" name="student_number" type="text" inputmode="numeric" maxlength="20" placeholder="25120830091" required>
+					</div>
+					<div class="form-text">Nomor induk mahasiswa, 6-20 digit.</div>
+				</div>
+			</section>
+
+			<section data-step="3" hidden>
+				<h1 class="h4 fw-bold text-center mb-1" tabindex="-1">Domisili</h1>
+				<p class="text-body-secondary small text-center mb-0">Domisili mempersempit hasil pencarian di sekitarmu.</p>
+				<hr class="my-3">
+
+				<p class="small text-body-secondary mb-3">
+					Wilayah: <span class="fw-semibold text-body">Kota Malang, Jawa Timur</span>
+				</p>
+
+				<div class="mb-3">
+					<label class="form-label" for="districtInput">Kecamatan</label>
+					<div class="input-group pk-combobox" id="districtBox">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="map-pin"></i></span>
+						<input class="form-control" id="districtInput" type="text" role="combobox"
+							aria-expanded="false" aria-controls="districtList" aria-autocomplete="list"
+							autocomplete="off" placeholder="Memuat daftar kecamatan" required disabled>
+						<ul class="pk-combobox__list list-unstyled bg-white border rounded-3 shadow-sm py-1" id="districtList" role="listbox" aria-label="Daftar kecamatan" hidden></ul>
+						<input type="hidden" name="district" id="districtValue">
+					</div>
+					<p class="form-text" id="districtStatus" aria-live="polite" hidden></p>
+				</div>
+
+				<div>
+					<label class="form-label" for="subdistrictInput">Kelurahan</label>
+					<div class="input-group pk-combobox" id="subdistrictBox">
+						<span class="input-group-text text-body-secondary" aria-hidden="true"><i data-lucide="building-2"></i></span>
+						<input class="form-control" id="subdistrictInput" type="text" role="combobox"
+							aria-expanded="false" aria-controls="subdistrictList" aria-autocomplete="list"
+							autocomplete="off" placeholder="Pilih kecamatan dulu" required disabled>
+						<ul class="pk-combobox__list list-unstyled bg-white border rounded-3 shadow-sm py-1" id="subdistrictList" role="listbox" aria-label="Daftar kelurahan" hidden></ul>
+						<input type="hidden" name="subdistrict" id="subdistrictValue">
+					</div>
+				</div>
+			</section>
+
+			<section data-step="4" hidden>
+				<h1 class="h4 fw-bold text-center mb-1" tabindex="-1">Preferensi</h1>
+				<p class="text-body-secondary small text-center mb-0">Kategori ini dipakai untuk menyusun rekomendasi di beranda.</p>
+				<hr class="my-3">
+
+				<fieldset>
+					<p class="form-text mt-0 mb-2">Pilih minimal satu.</p>
+					<div class="row row-cols-1 row-cols-sm-2 g-2" id="prefGrid">
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefBuku"><input class="form-check-input flex-shrink-0 m-0" id="prefBuku" type="checkbox" name="preferences[]" value="Buku"> Buku</label></div>
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefAtk"><input class="form-check-input flex-shrink-0 m-0" id="prefAtk" type="checkbox" name="preferences[]" value="ATK"> ATK</label></div>
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefElektronik"><input class="form-check-input flex-shrink-0 m-0" id="prefElektronik" type="checkbox" name="preferences[]" value="Elektronik"> Elektronik</label></div>
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefKos"><input class="form-check-input flex-shrink-0 m-0" id="prefKos" type="checkbox" name="preferences[]" value="Perlengkapan Kos"> Perlengkapan Kos</label></div>
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefPakaian"><input class="form-check-input flex-shrink-0 m-0" id="prefPakaian" type="checkbox" name="preferences[]" value="Pakaian"> Pakaian</label></div>
+						<div class="col"><label class="pk-onb-check d-flex align-items-center gap-2 border rounded-3 p-2 mb-0" for="prefLainnya"><input class="form-check-input flex-shrink-0 m-0" id="prefLainnya" type="checkbox" name="preferences[]" value="Lainnya"> Lainnya</label></div>
+					</div>
+				</fieldset>
+			</section>
+
+			<section data-step="5" hidden>
+				<h1 class="h4 fw-bold text-center mb-1" tabindex="-1">Lokasi default</h1>
+				<p class="text-body-secondary small text-center mb-0">Opsional. Tandai titik yang biasa kamu pakai untuk COD.</p>
+				<hr class="my-3">
+
+				<div id="locMap" class="border rounded-3 overflow-hidden" style="height: 300px" role="application" aria-label="Peta lokasi default"></div>
+				<p class="small text-body-secondary mt-2 mb-0" id="locArea" hidden></p>
+				<p class="small text-body-secondary mb-0" id="locHint" aria-live="polite">Belum ada titik. Klik peta untuk menandai.</p>
+				<input type="hidden" name="location_lat" id="locLat">
+				<input type="hidden" name="location_lng" id="locLng">
+				<button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="locClear" hidden>Hapus titik</button>
+			</section>
+
+			<div class="pk-onb-actions d-flex flex-column-reverse flex-sm-row align-items-sm-center justify-content-end gap-3 mt-4">
+				<button type="button" class="btn btn-outline-primary me-sm-auto" id="btnPrev" hidden>
+					<i data-lucide="chevron-left" aria-hidden="true"></i> Kembali
+				</button>
+				<button type="button" class="btn btn-primary" id="btnNext">
+					Lanjut <i data-lucide="chevron-right" aria-hidden="true"></i>
+				</button>
+				<button type="button" class="btn btn-primary" id="btnFinish" hidden>
+					<i data-lucide="check" aria-hidden="true"></i> Selesai
+				</button>
+			</div>
+		</form>
+
+	</div>
+</main>
+
+<script src="../assets/js/lib/lucide.min.js"></script>
+<script src="../assets/js/lib/leaflet.min.js"></script>
+<script src="../assets/js/lib/sweetalert2.min.js"></script>
+<script>
+(function () {
+	'use strict';
+
+	var TOTAL_STEPS = 5;
+	var WILAYAH_SRC = '../assets/js/lib/wilayah.esm.js';
+	var KOTA_MALANG = '3573';
+	var CAMPUSES = [
+		'Universitas Brawijaya',
+		'Universitas Negeri Malang',
+		'Universitas Islam Negeri Maulana Malik Ibrahim Malang',
+		'Politeknik Negeri Malang',
+		'Politeknik Kesehatan Kemenkes Malang',
+		'Universitas Muhammadiyah Malang',
+		'Universitas Islam Malang',
+		'Universitas Merdeka Malang',
+		'Universitas Widyagama Malang',
+		'Universitas PGRI Kanjuruhan Malang',
+		'Universitas Ma Chung',
+		'Universitas Gajayana Malang',
+		'Universitas Wisnuwardhana Malang',
+		'Universitas Tribhuwana Tunggadewi',
+		'Universitas Nahdlatul Ulama Malang',
+		'STIKI Malang'
+	];
+
+	var card = document.getElementById('onbCard');
+	var form = document.getElementById('onbForm');
+	var steps = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+	var progress = document.querySelector('.progress');
+	var progressFill = document.getElementById('progressFill');
+	var stepNow = document.getElementById('stepNow');
+	var btnPrev = document.getElementById('btnPrev');
+	var btnNext = document.getElementById('btnNext');
+	var btnFinish = document.getElementById('btnFinish');
+
+	var fullName = document.getElementById('fullName');
+	var phoneInput = document.getElementById('phone');
+	var studentNumber = document.getElementById('studentNumber');
+	var prefGrid = document.getElementById('prefGrid');
+
+	var districtStatus = document.getElementById('districtStatus');
+
+	var locLat = document.getElementById('locLat');
+	var locLng = document.getElementById('locLng');
+	var locArea = document.getElementById('locArea');
+	var locHint = document.getElementById('locHint');
+	var locClear = document.getElementById('locClear');
+
+	var current = 1;
+	var errors = new Map();
+	var map = null;
+	var marker = null;
+
+	/* Errors */
+	function clearError(control) {
+		var message = errors.get(control);
+		if (message) {
+			message.remove();
+			errors.delete(control);
+		}
+		control.classList.remove('is-invalid');
+	}
+
+	function showError(control, text) {
+		var message = errors.get(control);
+		if (!message) {
+			message = document.createElement('div');
+			message.className = 'invalid-feedback d-block';
+			control.insertAdjacentElement('afterend', message);
+			errors.set(control, message);
+		}
+		message.textContent = text;
+		control.classList.add('is-invalid');
+	}
+
+	/* Combobox: a text field that filters a list and mirrors the pick into a hidden input.
+	   The list is position:fixed so the card's overflow:hidden cannot clip it. */
+	function createCombobox(input, list, hidden, emptyText) {
+		var box = input.closest('.pk-combobox');
+		// On <body> the fixed list is never clipped by the card and never
+		// re-anchored by an ancestor transform.
+		document.body.appendChild(list);
+		var items = [];
+		var filtered = [];
+		var activeIndex = -1;
+
+		function place() {
+			var rect = input.getBoundingClientRect();
+			var spaceBelow = window.innerHeight - rect.bottom - 12;
+			var spaceAbove = rect.top - 12;
+			var up = spaceBelow < 240 && spaceAbove > spaceBelow;
+
+			list.style.maxHeight = Math.max(96, Math.min(240, up ? spaceAbove : spaceBelow)) + 'px';
+			list.style.left = rect.left + 'px';
+			list.style.width = rect.width + 'px';
+
+			if (up) {
+				list.style.top = 'auto';
+				list.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+			} else {
+				list.style.bottom = 'auto';
+				list.style.top = (rect.bottom + 4) + 'px';
+			}
+		}
+
+		function open() {
+			if (input.disabled) {
+				return;
+			}
+			place();
+			list.hidden = false;
+			input.setAttribute('aria-expanded', 'true');
+		}
+
+		function close() {
+			list.hidden = true;
+			input.setAttribute('aria-expanded', 'false');
+			input.removeAttribute('aria-activedescendant');
+			activeIndex = -1;
+		}
+
+		function render(query) {
+			var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+			filtered = items.filter(function (name) {
+				var words = name.toLowerCase().split(/\s+/);
+				return tokens.every(function (token) {
+					return words.some(function (word) {
+						return word.indexOf(token) === 0;
+					});
+				});
+			});
+			list.textContent = '';
+
+			if (filtered.length === 0) {
+				var empty = document.createElement('li');
+				empty.className = 'px-3 py-2 text-body-secondary';
+				empty.textContent = emptyText;
+				list.appendChild(empty);
+				activeIndex = -1;
+				return;
+			}
+
+			filtered.forEach(function (name, index) {
+				var option = document.createElement('li');
+				option.id = list.id + '-opt-' + index;
+				option.className = 'px-3 py-2';
+				option.setAttribute('role', 'option');
+				option.setAttribute('aria-selected', 'false');
+				option.textContent = name;
+				option.addEventListener('mousedown', function (event) {
+					event.preventDefault();
+					select(index);
+				});
+				list.appendChild(option);
+			});
+			activeIndex = -1;
+		}
+
+		function setActive(index) {
+			var options = list.querySelectorAll('[role="option"]');
+			Array.prototype.forEach.call(options, function (option, position) {
+				option.classList.toggle('bg-body-tertiary', position === index);
+				option.setAttribute('aria-selected', position === index ? 'true' : 'false');
+			});
+			var active = options[index];
+			if (active) {
+				input.setAttribute('aria-activedescendant', active.id);
+				active.scrollIntoView({ block: 'nearest' });
+			}
+		}
+
+		function select(index) {
+			var name = filtered[index];
+			if (!name) {
+				return;
+			}
+			hidden.value = name;
+			input.value = name;
+			clearError(input);
+			close();
+			input.dispatchEvent(new CustomEvent('combobox:select', { bubbles: true, detail: name }));
+		}
+
+		function committed() {
+			return hidden.value !== '' && input.value === hidden.value;
+		}
+
+		input.addEventListener('focus', function () {
+			render(committed() ? '' : input.value);
+			open();
+		});
+
+		// A field that already holds a pick is focused, not clicked into: without
+		// this the list never reopens after a selection. The committed text is
+		// selected so typing replaces it.
+		input.addEventListener('click', function () {
+			if (committed()) {
+				input.select();
+				render('');
+				open();
+			}
+		});
+
+		input.addEventListener('input', function () {
+			hidden.value = '';
+			render(input.value);
+			open();
+		});
+
+		input.addEventListener('keydown', function (event) {
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				if (list.hidden) {
+					render(committed() ? '' : input.value);
+					open();
+				}
+				if (filtered.length === 0) {
+					return;
+				}
+				if (event.key === 'ArrowDown') {
+					activeIndex = (activeIndex + 1) % filtered.length;
+				} else {
+					activeIndex = activeIndex <= 0 ? filtered.length - 1 : activeIndex - 1;
+				}
+				setActive(activeIndex);
+				return;
+			}
+
+			if (event.key === 'Enter') {
+				if (!list.hidden && activeIndex >= 0) {
+					event.preventDefault();
+					select(activeIndex);
+				} else if (!list.hidden && filtered.length === 1) {
+					event.preventDefault();
+					select(0);
+				}
+				return;
+			}
+
+			if (event.key === 'Escape' && !list.hidden) {
+				event.preventDefault();
+				close();
+				return;
+			}
+
+			if (event.key === 'Tab') {
+				close();
+			}
+		});
+
+		document.addEventListener('click', function (event) {
+			if (!box.contains(event.target) && !list.contains(event.target)) {
+				close();
+			}
+		});
+
+		window.addEventListener('scroll', function (event) {
+			if (list.hidden || event.target === list) {
+				return;
+			}
+			place();
+		}, true);
+
+		window.addEventListener('resize', function () {
+			if (!list.hidden) {
+				place();
+			}
+		});
+
+		return {
+			setItems: function (next) {
+				items = next.slice();
+				if (hidden.value && items.indexOf(hidden.value) === -1) {
+					hidden.value = '';
+					input.value = '';
+				}
+				close();
+			},
+			clear: function () {
+				items = [];
+				filtered = [];
+				input.value = '';
+				hidden.value = '';
+				close();
+			},
+			selected: function () {
+				return hidden.value;
+			}
+		};
+	}
+
+	var campusInput = document.getElementById('campusInput');
+	var campusBox = createCombobox(
+		campusInput,
+		document.getElementById('campusList'),
+		document.getElementById('campusValue'),
+		'Tidak ada kampus yang cocok.'
+	);
+	campusBox.setItems(CAMPUSES);
+
+	var districtInput = document.getElementById('districtInput');
+	var districtBox = createCombobox(
+		districtInput,
+		document.getElementById('districtList'),
+		document.getElementById('districtValue'),
+		'Tidak ada kecamatan yang cocok.'
+	);
+
+	var subdistrictInput = document.getElementById('subdistrictInput');
+	var subdistrictBox = createCombobox(
+		subdistrictInput,
+		document.getElementById('subdistrictList'),
+		document.getElementById('subdistrictValue'),
+		'Tidak ada kelurahan yang cocok.'
+	);
+
+	/* Domisili data: daftar-wilayah-indonesia, locked to Kota Malang, Jawa Timur. */
+	var wilayahPromise = null;
+	var kecamatanByNama = {};
+
+	function loadWilayah() {
+		if (!wilayahPromise) {
+			wilayahPromise = import(WILAYAH_SRC);
+		}
+		return wilayahPromise;
+	}
+
+	function initWilayah(wilayah) {
+		wilayah.kecamatan(KOTA_MALANG).forEach(function (kecamatan) {
+			kecamatanByNama[kecamatan.nama] = kecamatan.kode;
+		});
+
+		districtBox.setItems(Object.keys(kecamatanByNama).sort());
+		districtInput.disabled = false;
+		districtInput.placeholder = 'Cari kecamatan';
+	}
+
+	districtInput.addEventListener('combobox:select', function (event) {
+		var kode = kecamatanByNama[event.detail];
+		var kelurahan = kode ? loadWilayah().then(function (wilayah) {
+			return wilayah.desa(kode).map(function (desa) {
+				return desa.nama;
+			}).sort();
+		}) : Promise.resolve([]);
+
+		subdistrictBox.clear();
+		subdistrictInput.disabled = true;
+		subdistrictInput.placeholder = 'Memuat kelurahan';
+
+		kelurahan.then(function (names) {
+			if (districtBox.selected() !== event.detail) {
+				return;
+			}
+			subdistrictBox.setItems(names);
+			subdistrictInput.disabled = names.length === 0;
+			subdistrictInput.placeholder = names.length === 0 ? 'Pilih kecamatan dulu' : 'Cari kelurahan';
+		});
+	});
+
+	loadWilayah().then(initWilayah).catch(function (error) {
+		console.error(error);
+		districtStatus.hidden = false;
+		districtStatus.textContent = 'Data wilayah gagal dimuat. Muat ulang halaman untuk mencoba lagi.';
+		districtInput.placeholder = 'Wilayah tidak tersedia';
+	});
+
+	/* Step navigation */
+	function scrollToCard() {
+		if (!card.scrollIntoView) {
+			return;
+		}
+		var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		card.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+	}
+
+	function goTo(step) {
+		current = Math.min(TOTAL_STEPS, Math.max(1, step));
+		steps.forEach(function (section) {
+			section.hidden = Number(section.dataset.step) !== current;
+			section.classList.remove('pk-onb-enter');
+		});
+
+		var active = steps[current - 1];
+		// Reading offsetWidth restarts the animation when the same class returns.
+		void active.offsetWidth;
+		active.classList.add('pk-onb-enter');
+		stepNow.textContent = String(current);
+		progressFill.style.width = (current / TOTAL_STEPS * 100) + '%';
+		progress.setAttribute('aria-valuenow', String(current));
+		btnPrev.hidden = current === 1;
+		btnNext.hidden = current === TOTAL_STEPS;
+		btnFinish.hidden = current !== TOTAL_STEPS;
+
+		var heading = steps[current - 1].querySelector('h1');
+		if (heading) {
+			heading.focus();
+		}
+
+		if (current === TOTAL_STEPS && map) {
+			map.invalidateSize();
+			highlightDomisili();
+		}
+
+		scrollToCard();
+	}
+
+	function validateStep(step) {
+		if (step === 1) {
+			if (fullName.value.trim().length < 2) {
+				showError(fullName, 'Nama minimal 2 karakter.');
+				fullName.focus();
+				return false;
+			}
+			if (!/^(\+62|62|0)8[1-9][0-9]{6,11}$/.test(phoneInput.value.trim())) {
+				showError(phoneInput, 'Nomor telepon tidak valid. Contoh: 081234567890.');
+				phoneInput.focus();
+				return false;
+			}
+			return true;
+		}
+
+		if (step === 2) {
+			if (campusBox.selected() === '') {
+				showError(campusInput, 'Pilih kampus dari daftar.');
+				campusInput.focus();
+				return false;
+			}
+			if (!/^[0-9]{6,20}$/.test(studentNumber.value.trim())) {
+				showError(studentNumber, 'NIM harus 6-20 digit angka.');
+				studentNumber.focus();
+				return false;
+			}
+			return true;
+		}
+
+		if (step === 3) {
+			if (districtBox.selected() === '') {
+				showError(districtInput, 'Pilih kecamatan.');
+				districtInput.focus();
+				return false;
+			}
+			if (subdistrictBox.selected() === '') {
+				showError(subdistrictInput, 'Pilih kelurahan.');
+				subdistrictInput.focus();
+				return false;
+			}
+			return true;
+		}
+
+		if (step === 4) {
+			if (document.querySelectorAll('input[name="preferences[]"]:checked').length === 0) {
+				showError(prefGrid, 'Pilih minimal satu kategori.');
+				prefGrid.querySelector('input').focus();
+				return false;
+			}
+			return true;
+		}
+
+		return true;
+	}
+
+	/* Prototype only: the wizard has no endpoint, so finishing goes straight to
+	   the catalog. A real build would post here and redirect server-side. */
+	function finish() {
+		window.location.assign('/');
+	}
+
+	/* Error clearing */
+	function clearFor(target) {
+		if (target && target.name === 'preferences[]') {
+			clearError(prefGrid);
+			return;
+		}
+		if (target && target.classList) {
+			clearError(target);
+		}
+	}
+
+	form.addEventListener('input', function (event) { clearFor(event.target); });
+	form.addEventListener('change', function (event) { clearFor(event.target); });
+
+	/* Navigation */
+	btnNext.addEventListener('click', function () {
+		if (validateStep(current)) {
+			goTo(current + 1);
+		}
+	});
+
+	btnPrev.addEventListener('click', function () {
+		goTo(current - 1);
+	});
+
+	btnFinish.addEventListener('click', function () {
+		if (validateStep(TOTAL_STEPS)) {
+			finish();
+		}
+	});
+
+	/* Drop the class when the fade ends: a finished animation still leaves the
+	   section with an identity transform, and a transform is a containing
+	   block for anything fixed inside it. */
+	document.addEventListener('animationend', function (event) {
+		if (event.target.classList && event.target.classList.contains('pk-onb-enter')) {
+			event.target.classList.remove('pk-onb-enter');
+		}
+	});
+
+	/* Leaflet map. Same shape as the meeting-point map on /riwayat/detail:
+	   the area polygon comes from Nominatim (polygon_geojson), drawn amber,
+	   and the view is fitted to it. */
+	var AREA_STYLE = { color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.15 };
+	var areaLayer = null;
+	var areaData = null;
+	var areaLabel = '';
+	var areaQuery = '';
+	var areaRequest = null;
+	var confirming = false;
+	var swal = window.Swal ? window.Swal.mixin({
+		heightAuto: false,
+		confirmButtonColor: '#1D356D',
+		cancelButtonColor: '#64748B',
+		cancelButtonText: 'Batal',
+		reverseButtons: true,
+		focusCancel: true
+	}) : null;
+
+	function inRing(lng, lat, ring) {
+		var inside = false;
+		for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+			var xi = ring[i][0];
+			var yi = ring[i][1];
+			var xj = ring[j][0];
+			var yj = ring[j][1];
+			if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+				inside = !inside;
+			}
+		}
+		return inside;
+	}
+
+	function inPolygon(lng, lat, rings) {
+		if (!Array.isArray(rings) || rings.length === 0 || !inRing(lng, lat, rings[0])) {
+			return false;
+		}
+		return !rings.slice(1).some(function (hole) {
+			return inRing(lng, lat, hole);
+		});
+	}
+
+	function isInsideArea(lat, lng) {
+		if (!areaData) {
+			return true;
+		}
+		if (areaData.geojson) {
+			var polygons = areaData.geojson.type === 'Polygon'
+				? [areaData.geojson.coordinates]
+				: areaData.geojson.coordinates;
+			return polygons.some(function (rings) {
+				return inPolygon(lng, lat, rings);
+			});
+		}
+		if (Array.isArray(areaData.bounds) && areaData.bounds.length === 2) {
+			return lat >= areaData.bounds[0][0] && lat <= areaData.bounds[1][0]
+				&& lng >= areaData.bounds[0][1] && lng <= areaData.bounds[1][1];
+		}
+		return true;
+	}
+
+	function confirmOutside() {
+		var text = 'Titik yang kamu set berada di luar area daerah kamu. Yakin untuk melanjutkan?';
+		if (!swal) {
+			return Promise.resolve(window.confirm(text));
+		}
+		return swal.fire({
+			icon: 'warning',
+			title: 'Titik di luar area',
+			text: text,
+			showCancelButton: true,
+			confirmButtonText: 'Ya, lanjutkan',
+			cancelButtonText: 'Batal'
+		}).then(function (result) {
+			return result.isConfirmed;
+		});
+	}
+
+	/* The server proxy passes polygon_threshold=0.0005; call Nominatim directly
+	   because a static prototype has no PHP route to proxy through. */
+	function loadArea() {
+		var params = new URLSearchParams({
+			format: 'json',
+			limit: '1',
+			q: areaQuery,
+			polygon_geojson: '1',
+			polygon_threshold: '0.0005'
+		});
+
+		return fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+			headers: { 'Accept': 'application/json' }
+		}).then(function (response) {
+			if (!response.ok) {
+				throw new Error('HTTP ' + response.status);
+			}
+			return response.json();
+		}).then(function (rows) {
+			var row = rows && rows[0];
+			if (!row || row.lat === undefined || row.lon === undefined) {
+				throw new Error('empty');
+			}
+
+			var bounds = row.boundingbox;
+			var geometry = row.geojson;
+			return {
+				lat: Number(row.lat),
+				lng: Number(row.lon),
+				label: row.display_name || areaQuery,
+				bounds: Array.isArray(bounds) && bounds.length === 4
+					? [[Number(bounds[0]), Number(bounds[2])], [Number(bounds[1]), Number(bounds[3])]]
+					: null,
+				geojson: geometry && (geometry.type === 'Polygon' || geometry.type === 'MultiPolygon')
+					? geometry
+					: null
+			};
+		});
+	}
+
+	function drawArea(data) {
+		areaData = { geojson: data.geojson || null, bounds: data.bounds || null };
+		areaLabel = data.label || '';
+
+		if (areaLayer) {
+			map.removeLayer(areaLayer);
+			areaLayer = null;
+		}
+
+		if (data.geojson) {
+			areaLayer = L.geoJSON(data.geojson, { style: AREA_STYLE, interactive: false }).addTo(map);
+		} else if (Array.isArray(data.bounds) && data.bounds.length === 2) {
+			areaLayer = L.rectangle(data.bounds, Object.assign({ interactive: false }, AREA_STYLE)).addTo(map);
+		}
+
+		if (areaLayer) {
+			map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+		} else {
+			map.setView([data.lat, data.lng], 14);
+		}
+
+		locArea.hidden = areaLabel === '';
+		locArea.textContent = areaLabel === '' ? '' : 'Area: ' + areaLabel;
+	}
+
+	function areaHint() {
+		return areaLabel === ''
+			? 'Belum ada titik. Klik peta untuk menandai.'
+			: 'Klik peta untuk menandai titik di dalam area.';
+	}
+
+	function highlightDomisili() {
+		if (!map) {
+			return;
+		}
+
+		var kecamatan = districtBox.selected();
+		var kelurahan = subdistrictBox.selected();
+		var parts = [];
+
+		if (kelurahan !== '') {
+			parts.push(kelurahan);
+		}
+		if (kecamatan !== '') {
+			parts.push(kecamatan);
+		}
+
+		if (parts.length === 0) {
+			return;
+		}
+
+		parts.push('Malang', 'Jawa Timur', 'Indonesia');
+		areaQuery = parts.join(', ');
+
+		locHint.textContent = 'Memuat area...';
+		areaRequest = loadArea().then(function (data) {
+			drawArea(data);
+			if (marker) {
+				locHint.textContent = 'Titik: ' + Number(locLat.value).toFixed(5) + ', ' + Number(locLng.value).toFixed(5);
+			} else {
+				locHint.textContent = areaHint();
+			}
+		}).catch(function (error) {
+			console.error(error);
+			areaLabel = '';
+			areaData = null;
+			locArea.hidden = true;
+			locHint.textContent = 'Area tidak ditemukan. Langkah ini boleh dilewati.';
+		});
+	}
+
+	function applyPoint(lat, lng) {
+		if (!marker) {
+			marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+			marker.on('dragend', function () {
+				var position = marker.getLatLng();
+				setPoint(position.lat, position.lng);
+			});
+		} else {
+			marker.setLatLng([lat, lng]);
+		}
+		locLat.value = String(lat);
+		locLng.value = String(lng);
+		locHint.textContent = 'Titik: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+		locClear.hidden = false;
+	}
+
+	function clearPoint() {
+		if (marker) {
+			map.removeLayer(marker);
+			marker = null;
+		}
+		locLat.value = '';
+		locLng.value = '';
+		locClear.hidden = true;
+		if (areaLayer) {
+			map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+		}
+		locHint.textContent = areaHint();
+	}
+
+	/* A click outside the domisili area asks first, exactly like the meeting
+	   point map on /riwayat/detail. Cancelling drops the point. */
+	async function setPoint(lat, lng) {
+		if (!map || confirming) {
+			return;
+		}
+		if (areaRequest) {
+			try {
+				await areaRequest;
+			} catch (error) {
+				// No area to compare against; the point is accepted.
+			}
+		}
+		if (!isInsideArea(lat, lng)) {
+			confirming = true;
+			var proceed = await confirmOutside();
+			confirming = false;
+			if (!proceed) {
+				clearPoint();
+				return;
+			}
+		}
+		applyPoint(lat, lng);
+	}
+
+	locClear.addEventListener('click', function () {
+		clearPoint();
+	});
+
+	document.addEventListener('DOMContentLoaded', function () {
+		if (window.lucide) {
+			window.lucide.createIcons();
+		}
+
+		if (!window.L) {
+			locHint.textContent = 'Peta tidak dapat dimuat. Langkah ini boleh dilewati.';
+			return;
+		}
+
+		map = L.map('locMap', { scrollWheelZoom: false }).setView([-7.9666, 112.6326], 13);
+		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			maxZoom: 19,
+			attribution: '&copy; OpenStreetMap'
+		}).addTo(map);
+		map.on('click', function (event) {
+			setPoint(event.latlng.lat, event.latlng.lng);
+		});
+	});
+})();
+</script>
+</body>
+</html>

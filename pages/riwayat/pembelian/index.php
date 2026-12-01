@@ -235,15 +235,15 @@ $badgeMap = [
                         <?php
                         $itemStatus = (string) $item['status'];
                         $badge = $badgeMap[$itemStatus];
-                        $cancelled = $itemStatus === 'cancelled';
+                        $muted = in_array($itemStatus, ['done', 'cancelled'], true);
                         ?>
                         <article class="card rounded-3">
                             <div class="card-body d-flex flex-wrap flex-sm-nowrap align-items-center gap-3 p-3">
                                 <img src="<?= esc((string) $item['thumbnail']) ?>" alt="<?= esc((string) $item['product_title']) ?>"
                                     width="64" height="64" loading="lazy"
-                                    class="rounded-2 object-fit-cover flex-shrink-0 <?= $cancelled ? 'opacity-75' : 'bg-body-tertiary' ?>">
+                                    class="rounded-2 object-fit-cover flex-shrink-0 <?= $muted ? 'opacity-75' : 'bg-body-tertiary' ?>">
                                 <div class="flex-grow-1 min-w-0">
-                                    <h2 class="h6 fw-bold mb-1 <?= $cancelled ? 'text-body-secondary' : 'text-body-emphasis' ?>"><?= esc((string) $item['product_title']) ?></h2>
+                                    <h2 class="h6 fw-bold mb-1 <?= $muted ? 'text-body-secondary' : 'text-body-emphasis' ?>"><?= esc((string) $item['product_title']) ?></h2>
                                     <div class="d-flex flex-wrap align-items-center gap-2">
                                         <span class="small text-body-secondary"><?= esc((string) $item['seller_name']) ?> &middot; <?= esc(format_tanggal((string) $item['created_at'])) ?></span>
                                         <span class="badge rounded-1 <?= esc($badge['class']) ?> d-inline-flex align-items-center gap-1">

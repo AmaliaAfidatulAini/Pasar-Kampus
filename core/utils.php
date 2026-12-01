@@ -104,7 +104,7 @@ function format_tanggal(string $datetime): string
     return (int) date('j', $time) . ' ' . $bulan[(int) date('n', $time) - 1] . ' ' . date('Y', $time);
 }
 
-function parse_errors(object $result): array
+function parse_errors(object $result, array $labels = []): array
 {
     static $messages = [
         'required' => ':label wajib diisi.',
@@ -113,6 +113,8 @@ function parse_errors(object $result): array
         'min' => ':label minimal :value karakter.',
         'max' => ':label maksimal :value karakter.',
         'array' => ':label tidak valid.',
+        'in' => ':label tidak valid.',
+        'regex' => 'Format :label tidak valid.',
     ];
 
     $errors = [];
@@ -123,9 +125,10 @@ function parse_errors(object $result): array
         $message = (string) ($failed['message'] ?? 'Data tidak valid.');
 
         if (isset($messages[$rule])) {
+            $label = $labels[$field] ?? ucfirst($field);
             $message = str_replace(
                 [':label', ':value'],
-                [ucfirst($field), (string) ($failed['extraParams']['value'] ?? '')],
+                [$label, (string) ($failed['extraParams']['value'] ?? '')],
                 $messages[$rule]
             );
         }

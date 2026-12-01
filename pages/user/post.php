@@ -95,13 +95,13 @@ function update_profile(): string
         if ($existing) {
             executeQuery(
                 'UPDATE user_profiles SET name = ?, phone = ?, campus = ?, student_number = ?, subdistrict = ?, district = ?, updated_at = CURRENT_TIMESTAMP WHERE profile_id = ?',
-                [$name, $phone ?: null, $campus ?: null, $studentNumber ?: null, $subdistrict ?: null, $district ?: null, (int) $existing['profile_id']]
+                [$name, $phone, $campus, $studentNumber, $subdistrict, $district, (int) $existing['profile_id']]
             );
             $profileId = (int) $existing['profile_id'];
         } else {
             $row = fetch(executeQuery(
                 'INSERT INTO user_profiles (user_id, attachment_id, name, phone, campus, student_number, subdistrict, district) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING profile_id',
-                [$userId, null, $name, $phone ?: null, $campus ?: null, $studentNumber ?: null, $subdistrict ?: null, $district ?: null]
+                [$userId, null, $name, $phone, $campus, $studentNumber, $subdistrict, $district]
             ));
             $profileId = (int) $row['profile_id'];
         }

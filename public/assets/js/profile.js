@@ -186,3 +186,100 @@
 		});
 	}
 })();
+
+/* Domisili pickers: same search-select as the onboarding wizard, fed by the
+   daftar-wilayah-indonesia dataset and locked to Kota Malang like /my. Runs
+   independently of the avatar modal above. */
+(() => {
+	const form = document.getElementById('profile-form');
+	const districtInput = document.getElementById('profile-district');
+	const districtList = document.getElementById('districtList');
+	const districtValue = document.getElementById('districtValue');
+	const subdistrictInput = document.getElementById('profile-subdistrict');
+	const subdistrictList = document.getElementById('subdistrictList');
+	const subdistrictValue = document.getElementById('subdistrictValue');
+
+	if (!form || !districtInput || !subdistrictInput || !window.pkCombobox) {
+		return;
+	}
+
+	const WILAYAH_SRC = form.dataset.wilayah;
+	if (!WILAYAH_SRC) {
+		return;
+	}
+
+	const KOTA_MALANG = '3573';
+	let wilayahPromise = null;
+
+	const loadWilayah = () => {
+		if (!wilayahPromise) {
+			wilayahPromise = import(WILAYAH_SRC);
+		}
+		return wilayahPromise;
+	};
+
+	const districtBox = window.pkCombobox(
+		districtInput,
+		districtList,
+		districtValue,
+		'Tidak ada kecamatan yang cocok.'
+	);
+	const subdistrictBox = window.pkCombobox(
+		subdistrictInput,
+		subdistrictList,
+		subdistrictValue,
+		'Tidak ada desa/kelurahan yang cocok.'
+	);
+
+	const kecamatanByNama = {};
+
+	const loadKelurahan = (nama) => {
+		const kode = kecamatanByNama[nama];
+		if (!kode) {
+			return Promise.resolve([]);
+		}
+		return loadWilayah().then((wilayah) =>
+			wilayah.desa(kode).map((desa) => desa.nama).sort()
+		);
+	};
+
+	const applyKelurahan = (nama) => {
+		subdistrictInput.disabled = true;
+		subdistrictInput.placeholder = 'Memuat desa/kelurahan';
+		loadKelurahan(nama).then((names) => {
+			if (districtBox.selected() !== nama) {
+				return;
+			}
+			subdistrictBox.setItems(names);
+			const hasItems = names.length > 0 || subdistrictValue.value !== '';
+			subdistrictInput.disabled = !hasItems;
+			subdistrictInput.placeholder = hasItems ? 'Cari desa/kelurahan' : 'Pilih kecamatan dulu';
+		}).catch((error) => {
+			console.error(error);
+			subdistrictInput.placeholder = 'Wilayah tidak tersedia';
+		});
+	};
+
+	districtInput.addEventListener('combobox:select', (event) => {
+		subdistrictBox.clear();
+		applyKelurahan(event.detail);
+	});
+
+	loadWilayah().then((wilayah) => {
+		wilayah.kecamatan(KOTA_MALANG).forEach((kecamatan) => {
+			kecamatanByNama[kecamatan.nama] = kecamatan.kode;
+		});
+		districtBox.setItems(Object.keys(kecamatanByNama).sort());
+
+		const savedDistrict = districtBox.selected();
+		if (savedDistrict !== '') {
+			applyKelurahan(savedDistrict);
+		} else {
+			subdistrictInput.disabled = true;
+			subdistrictInput.placeholder = 'Pilih kecamatan dulu';
+		}
+	}).catch((error) => {
+		console.error(error);
+		districtInput.placeholder = 'Wilayah tidak tersedia';
+	});
+})();

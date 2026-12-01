@@ -27,7 +27,7 @@ function user_profile_values(): array
             throw new InvalidArgumentException('Data profil tidak valid.');
         }
         $value = trim($value);
-        $profile[$column] = $value === '' ? ($field === 'name' ? '' : null) : $value;
+        $profile[$column] = $value;
     }
     return $profile;
 }
