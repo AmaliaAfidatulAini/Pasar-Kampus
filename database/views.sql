@@ -5,7 +5,7 @@
 DROP VIEW IF EXISTS v_product_display, v_owner_products, v_owner_product_stats,
     v_product_lifecycle, v_admin_stats, v_admin_campus_distribution,
     v_admin_activity, v_categories, v_campuses, v_user_header, v_offer_inbox,
-    v_purchase_history CASCADE;
+    v_purchase_history, v_user_notifications CASCADE;
 
 -- One row per product with the derived selling lifecycle.
 CREATE OR REPLACE VIEW v_product_lifecycle AS
@@ -370,3 +370,28 @@ LEFT JOIN LATERAL (
     ORDER BY a.attachment_type, a.attachment_id
     LIMIT 1
 ) img ON TRUE;
+
+-- Header notification dots: one row per user. Every flag is a state, not a
+-- read/unread mark, so it clears when the offer or purchase resolves.
+-- stage 2 + OPEN is exactly v_offer_inbox.buyer_state = 'balik';
+-- appointment/pickup is exactly "not cancelled, not done" in v_purchase_history.
+CREATE OR REPLACE VIEW v_user_notifications AS
+SELECT
+    u.user_id,
+    EXISTS (
+        SELECT 1 FROM v_offer_inbox i
+        WHERE i.buyer_id = u.user_id AND i.status = 'OPEN' AND i.stage = 2
+    ) AS has_counter_offer,
+    EXISTS (
+        SELECT 1 FROM v_offer_inbox i
+        WHERE i.seller_id = u.user_id AND i.status = 'OPEN'
+    ) AS has_seller_offer,
+    EXISTS (
+        SELECT 1 FROM v_purchase_history p
+        WHERE p.seller_id = u.user_id AND p.status IN ('appointment', 'pickup')
+    ) AS has_seller_order,
+    EXISTS (
+        SELECT 1 FROM v_purchase_history p
+        WHERE p.buyer_id = u.user_id AND p.status IN ('appointment', 'pickup')
+    ) AS has_buyer_order
+FROM users u;

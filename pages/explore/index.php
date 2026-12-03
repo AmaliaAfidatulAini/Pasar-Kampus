@@ -284,9 +284,13 @@ if ($totalPages <= 7) {
                             </div>
                         </div>
 
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-outline-secondary flex-fill" href="<?= esc(route('/explore')) ?>">Reset</a>
-                            <button type="submit" class="btn btn-primary flex-fill">Terapkan</button>
+                        <div class="row g-2">
+                            <div class="col-6 d-grid">
+                                <a class="btn btn-outline-secondary" href="<?= esc(route('/explore')) ?>">Reset</a>
+                            </div>
+                            <div class="col-6 d-grid">
+                                <button type="submit" class="btn btn-primary">Terapkan</button>
+                            </div>
                         </div>
                     </form>
                 </div>

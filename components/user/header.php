@@ -83,13 +83,41 @@ $navLinks = [
 ];
 $showCart = $isLoggedIn && !$isAdmin;
 
+$notifications = [
+    'counter_offer' => false,
+    'seller_offer' => false,
+    'seller_order' => false,
+    'buyer_order' => false,
+];
+
+if ($isLoggedIn && !$isAdmin) {
+    $notificationRow = fetch(executeQuery(
+        'SELECT has_counter_offer, has_seller_offer, has_seller_order, has_buyer_order
+         FROM v_user_notifications WHERE user_id = ?',
+        [$session['user_id']]
+    ));
+
+    if (is_array($notificationRow)) {
+        $notifications = [
+            'counter_offer' => (bool) $notificationRow['has_counter_offer'],
+            'seller_offer' => (bool) $notificationRow['has_seller_offer'],
+            'seller_order' => (bool) $notificationRow['has_seller_order'],
+            'buyer_order' => (bool) $notificationRow['has_buyer_order'],
+        ];
+    }
+}
+
+$sellerHasActivity = $notifications['seller_offer'] || $notifications['seller_order'];
+
 $accountItems = $isAdmin
     ? [
         ['label' => 'Dashboard', 'href' => route('/admin'), 'icon' => 'layout-dashboard', 'active' => $isActive('/admin')],
     ]
     : [
-        ['label' => 'Barang Saya', 'href' => route('/barang'), 'icon' => 'package', 'active' => $isActive('/barang')],
-        ['label' => 'Tawaran Saya', 'href' => route('/tawaran/pembelian'), 'icon' => 'handshake', 'active' => $isActive('/tawaran/pembelian')],
+        ['label' => 'Barang Saya', 'href' => route('/barang'), 'icon' => 'package', 'active' => $isActive('/barang'),
+            'dot' => $sellerHasActivity, 'dot_label' => 'Ada tawaran atau pesanan baru'],
+        ['label' => 'Tawaran Saya', 'href' => route('/tawaran/pembelian'), 'icon' => 'handshake', 'active' => $isActive('/tawaran/pembelian'),
+            'dot' => $notifications['counter_offer'], 'dot_label' => 'Ada tawaran balik dari penjual'],
         ['label' => 'Profil', 'href' => route('/user'), 'icon' => 'user-round', 'active' => $isActive('/user')],
     ];
 ?>
@@ -154,17 +182,18 @@ $accountItems = $isAdmin
                             <a class="nav-link<?= $link['active'] ? ' active' : '' ?>" href="<?= esc($link['href']) ?>"<?= $link['active'] ? ' aria-current="page"' : '' ?>><?= esc($link['label']) ?></a>
                         </li>
                     <?php endforeach; ?>
-                    <?php if ($showCart): ?>
-                        <li class="nav-item">
-                            <a class="nav-link d-inline-flex align-items-center<?= $isActive('/riwayat') ? ' active' : '' ?>" href="<?= esc(route('/riwayat/pembelian')) ?>" aria-label="Riwayat pembelian"<?= $isActive('/riwayat') ? ' aria-current="page"' : '' ?>>
-                                <i data-lucide="shopping-cart" class="pk-icon" aria-hidden="true"></i>
-                            </a>
-                        </li>
-                    <?php endif; ?>
                 </ul>
             </div>
 
-            <div class="pk-account d-flex align-items-center gap-3 flex-shrink-0">
+            <div class="pk-account d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
+                <?php if ($showCart): ?>
+                    <a class="pk-cart-btn<?= $isActive('/riwayat') ? ' active' : '' ?>" href="<?= esc(route('/riwayat/pembelian')) ?>" aria-label="Riwayat pembelian<?= $notifications['buyer_order'] ? ', ada pesanan aktif' : '' ?>"<?= $isActive('/riwayat') ? ' aria-current="page"' : '' ?>>
+                        <i data-lucide="shopping-cart" class="pk-icon" aria-hidden="true"></i>
+                        <?php if ($notifications['buyer_order']): ?>
+                            <span class="pk-dot" aria-hidden="true"></span>
+                        <?php endif; ?>
+                    </a>
+                <?php endif; ?>
                 <?php if ($isLoggedIn): ?>
                     <div class="dropdown">
                         <button type="button" class="pk-avatar-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu profil">
@@ -181,6 +210,10 @@ $accountItems = $isAdmin
                                 <a href="<?= esc($item['href']) ?>" class="dropdown-item d-flex align-items-center gap-2<?= $item['active'] ? ' active' : '' ?>">
                                     <i data-lucide="<?= esc($item['icon']) ?>" class="pk-icon" aria-hidden="true"></i>
                                     <span><?= esc($item['label']) ?></span>
+                                    <?php if (!empty($item['dot'])): ?>
+                                        <span class="pk-dot ms-auto" aria-hidden="true"></span>
+                                        <span class="visually-hidden"><?= esc((string) ($item['dot_label'] ?? 'Ada pembaruan')) ?></span>
+                                    <?php endif; ?>
                                 </a>
                             <?php endforeach; ?>
                             <hr class="my-2">

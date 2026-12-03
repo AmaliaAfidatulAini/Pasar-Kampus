@@ -334,13 +334,17 @@ img {
 .pk-navbar .navbar-toggler:focus {
 	box-shadow: 0 0 0 .15rem rgb(255 255 255 / .35);
 }
-/* Mobile: the account menu stays on the first row; the expanded nav wraps below it. */
+/* Mobile: the account cluster (cart + avatar) stays on the first row, the
+   toggler follows it at the far right, and the expanded nav wraps below both. */
 @media (max-width: 991.98px) {
 	.pk-navbar .pk-account {
 		order: 4;
 	}
-	.pk-navbar .navbar-collapse {
+	.pk-navbar .navbar-toggler {
 		order: 5;
+	}
+	.pk-navbar .navbar-collapse {
+		order: 6;
 	}
 }
 .pk-border-dashed {
@@ -464,6 +468,27 @@ img {
 	border: 0;
 	padding: 0;
 	border-radius: 50%;
+}
+/* The cart lives in the account cluster, not the collapsible nav, so it stays
+   beside the avatar on mobile. Square hit target matching the avatar. */
+.pk-cart-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	width: 2.625rem;
+	height: 2.625rem;
+	border-radius: 50%;
+	color: rgb(255 255 255 / .85);
+	transition: background-color .15s ease, color .15s ease;
+}
+.pk-cart-btn:hover,
+.pk-cart-btn:focus-visible {
+	background-color: rgb(255 255 255 / .12);
+	color: #FFFFFF;
+}
+.pk-cart-btn.active {
+	color: var(--pk-amber);
 }
 .pk-avatar {
 	width: 2.625rem;
@@ -887,4 +912,23 @@ img {
 
 .pk-combobox__list [role="option"] {
 	cursor: pointer;
+}
+
+/* 15. Notification dot — a bare red dot on the header cart and on the account
+   menu rows with something waiting. The colour is always paired with
+   visually-hidden text (or the cart's aria-label), so it is never the only cue. */
+.pk-dot {
+	display: inline-block;
+	flex: 0 0 auto;
+	width: .5rem;
+	height: .5rem;
+	border-radius: 50%;
+	background: var(--danger);
+}
+
+.pk-cart-btn .pk-dot {
+	position: absolute;
+	top: .45rem;
+	right: .45rem;
+	box-shadow: 0 0 0 2px var(--pk-navy);
 }
