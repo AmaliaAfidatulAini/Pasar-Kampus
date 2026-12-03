@@ -191,6 +191,9 @@
 	const invoiceForm = document.getElementById('invoiceForm');
 	if (invoiceForm) {
 		const payInput = document.getElementById('invoicePay');
+		const returnInput = document.getElementById('invoiceReturn');
+		const methodInput = document.getElementById('invoiceMethod');
+		const proofInput = document.getElementById('invoiceProof');
 		const payErrorSlot = document.getElementById('invoicePayError');
 		const invoiceAmount = Number(invoiceForm.dataset.amount);
 		const invoiceAmountLabel = invoiceForm.dataset.amountLabel || '';
@@ -208,7 +211,20 @@
 			slot.classList.remove('d-block');
 		};
 
+		const syncInvoiceReturn = () => {
+			if (!returnInput) return;
+			const raw = payInput ? payInput.value.trim() : '';
+			const value = Number(raw);
+			const change = raw !== '' && Number.isInteger(value) && value >= invoiceAmount
+				? value - invoiceAmount
+				: 0;
+			returnInput.value = String(change);
+		};
+
+		syncInvoiceReturn();
+
 		payInput?.addEventListener('change', () => {
+			syncInvoiceReturn();
 			const raw = payInput.value.trim();
 			const value = Number(raw);
 			if (raw !== '' && (!Number.isInteger(value) || value < invoiceAmount)) {
@@ -218,6 +234,7 @@
 			}
 		});
 		payInput?.addEventListener('input', () => {
+			syncInvoiceReturn();
 			const raw = payInput.value.trim();
 			const value = Number(raw);
 			if (raw !== '' && Number.isInteger(value) && value >= invoiceAmount) {
@@ -230,41 +247,28 @@
 
 			const errorSlots = ['invoicePayError', 'invoiceReturnError', 'invoiceMethodError', 'invoiceProofError'];
 			errorSlots.forEach(clearInvoiceError);
-
-			const returnInput = document.getElementById('invoiceReturn');
-			const methodInput = document.getElementById('invoiceMethod');
-			const proofInput = document.getElementById('invoiceProof');
+			syncInvoiceReturn();
 
 			const payRaw = payInput ? payInput.value.trim() : '';
-			const returnRaw = returnInput ? returnInput.value.trim() : '';
 			const pay = Number(payRaw);
-			const change = Number(returnRaw);
 			const method = methodInput ? methodInput.value : '';
-			const payValid = payRaw !== '' && Number.isInteger(pay) && pay >= 0;
-			const returnValid = returnRaw !== '' && Number.isInteger(change) && change >= 0;
+			const payValid = payRaw !== '' && Number.isInteger(pay) && pay >= invoiceAmount;
+			const change = payValid ? pay - invoiceAmount : 0;
 			let ok = true;
 
-			if (!payValid) {
+			if (payRaw === '' || !Number.isInteger(pay) || pay < 0) {
 				showInvoiceError('invoicePayError', 'Bayar harus angka minimal ' + invoiceAmountLabel + '.');
 				ok = false;
 			} else if (pay < invoiceAmount) {
 				showInvoiceError('invoicePayError', 'Bayar tidak boleh di bawah ' + invoiceAmountLabel + '.');
 				ok = false;
 			}
-			if (!returnValid) {
-				showInvoiceError('invoiceReturnError', 'Kembali harus angka minimal 0.');
-				ok = false;
-			}
-			if (payValid && pay >= invoiceAmount && returnValid && pay - change !== invoiceAmount) {
-				showInvoiceError('invoicePayError', 'Bayar dikurangi kembalian harus sama dengan ' + invoiceAmountLabel + '.');
-				ok = false;
-			}
 			if (method !== 'Tunai' && method !== 'Transfer') {
 				showInvoiceError('invoiceMethodError', 'Pilih metode pembayaran.');
 				ok = false;
 			}
-			if (returnValid && method === 'Transfer' && change !== 0) {
-				showInvoiceError('invoiceReturnError', 'Transfer tidak memiliki kembalian.');
+			if (payValid && method === 'Transfer' && change !== 0) {
+				showInvoiceError('invoiceReturnError', 'Transfer tidak memiliki kembalian. Sesuaikan bayar menjadi ' + invoiceAmountLabel + '.');
 				ok = false;
 			}
 

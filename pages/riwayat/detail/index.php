@@ -324,7 +324,7 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                             </div>
                             <div class="col-12 col-sm-6">
                                 <label class="form-label fw-semibold" for="invoiceReturn">Kembali</label>
-                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" type="number" id="invoiceReturn" name="return" min="0" step="500" value="0" required></div>
+                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control bg-body-tertiary" type="text" inputmode="numeric" id="invoiceReturn" value="0" disabled tabindex="-1" aria-readonly="true"></div>
                                 <div class="invalid-feedback" id="invoiceReturnError"></div>
                             </div>
                             <div class="col-12">
