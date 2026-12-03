@@ -282,6 +282,7 @@ img {
 /* 9. Shared chrome */
 .pk-navbar {
 	background: var(--pk-navy);
+	z-index: 1050;
 	--bs-navbar-padding-y: .75rem;
 	--bs-navbar-color: rgb(255 255 255 / .85);
 	--bs-navbar-hover-color: #FFFFFF;
