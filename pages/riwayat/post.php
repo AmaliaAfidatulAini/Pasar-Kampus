@@ -110,15 +110,14 @@ function save_invoice(): void
 {
     global $userId, $pdo;
 
-    // `required` rejects the string "0", and a zero change is legitimate, so
-    // presence is checked by hand and the rules only assert the type.
+    // `required` rejects the string "0", so presence is checked by hand and the
+    // rules only assert the type. Change is always derived server-side.
     $input = [
         'purchase_id' => $_POST['purchase_id'] ?? '',
         'pay' => $_POST['pay'] ?? '',
-        'return' => $_POST['return'] ?? '',
         'method' => $_POST['method'] ?? '',
     ];
-    foreach (['purchase_id', 'pay', 'return'] as $field) {
+    foreach (['purchase_id', 'pay'] as $field) {
         if (!is_string($input[$field]) || trim($input[$field]) === '') {
             throw new InvalidArgumentException('Lengkapi data invoice.');
         }
@@ -127,7 +126,6 @@ function save_invoice(): void
     $validation = Validator::make([
         'purchase_id' => 'bail|required|numeric',
         'pay' => 'bail|numeric',
-        'return' => 'bail|numeric',
         'method' => 'bail|required|string',
     ], $input);
 
@@ -139,19 +137,13 @@ function save_invoice(): void
     $purchaseId = (int) $result->purchase_id;
     $purchase = purchase_for_actor($purchaseId, $userId);
     $pay = (int) $result->pay;
-    $change = (int) $result->return;
     $method = (string) $result->method;
     $amount = (int) $purchase['amount'];
 
-    if ($pay < 0) {
-        throw new InvalidArgumentException('Bayar harus angka minimal 0.');
+    if ($pay < $amount) {
+        throw new InvalidArgumentException('Bayar tidak boleh di bawah ' . format_rupiah($amount) . '.');
     }
-    if ($change < 0) {
-        throw new InvalidArgumentException('Kembali harus angka minimal 0.');
-    }
-    if ($pay - $change !== $amount) {
-        throw new InvalidArgumentException('Bayar dikurangi kembalian harus sama dengan ' . format_rupiah($amount) . '.');
-    }
+    $change = $pay - $amount;
     if (!in_array($method, ['Tunai', 'Transfer'], true)) {
         throw new InvalidArgumentException('Pilih metode pembayaran.');
     }

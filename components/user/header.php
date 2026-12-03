@@ -224,7 +224,7 @@ $accountItems = $isAdmin
                         </div>
                     </div>
                 <?php else: ?>
-                    <a href="<?= esc(route('/login')) ?>" class="btn btn-light fw-semibold">Masuk</a>
+                    <a href="<?= esc(route(login_redirect_url())) ?>" class="btn btn-light fw-semibold">Masuk</a>
                 <?php endif; ?>
             </div>
         </div>
