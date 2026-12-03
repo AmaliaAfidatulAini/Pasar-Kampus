@@ -319,7 +319,7 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
                                 <label class="form-label fw-semibold" for="invoicePay">Bayar</label>
-                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" type="number" id="invoicePay" name="pay" min="0" step="500" required></div>
+                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" type="number" id="invoicePay" name="pay" min="<?= (int) $purchase['amount'] ?>" step="500" value="<?= (int) $purchase['amount'] ?>" required></div>
                                 <div class="invalid-feedback" id="invoicePayError"></div>
                             </div>
                             <div class="col-12 col-sm-6">

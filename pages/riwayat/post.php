@@ -143,8 +143,8 @@ function save_invoice(): void
     $method = (string) $result->method;
     $amount = (int) $purchase['amount'];
 
-    if ($pay < 0) {
-        throw new InvalidArgumentException('Bayar harus angka minimal 0.');
+    if ($pay < $amount) {
+        throw new InvalidArgumentException('Bayar tidak boleh di bawah ' . format_rupiah($amount) . '.');
     }
     if ($change < 0) {
         throw new InvalidArgumentException('Kembali harus angka minimal 0.');
