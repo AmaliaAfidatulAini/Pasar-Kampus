@@ -30,8 +30,20 @@ $password = env_value('DB_PASS', env_value('DB_PASSWORD', 'postgres'));
 
 $files = ['schema.sql', 'views.sql', 'procedure.sql'];
 
-if (in_array('--seed', $argv, true)) {
-    $files[] = 'seed.sql';
+// `--seed` loads database/seed.sql; `--seed other.sql` loads database/other.sql.
+for ($i = 1; $i < $argc; $i++) {
+    if ($argv[$i] !== '--seed') {
+        continue;
+    }
+
+    $next = $argv[$i + 1] ?? null;
+
+    if (is_string($next) && $next !== '' && !str_starts_with($next, '-')) {
+        $files[] = $next;
+        $i++;
+    } else {
+        $files[] = 'seed.sql';
+    }
 }
 
 $connect = static function (string $connectHost) use ($driver, $port, $name, $user, $password): PDO {
@@ -69,7 +81,13 @@ try {
     $pdo->beginTransaction();
 
     foreach ($files as $file) {
+        $file = basename($file);
         $path = $root . '/database/' . $file;
+
+        if (!is_file($path)) {
+            throw new RuntimeException("Seed tidak ditemukan: database/{$file}");
+        }
+
         $sql = file_get_contents($path);
 
         if ($sql === false) {
