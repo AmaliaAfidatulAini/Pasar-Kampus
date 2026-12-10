@@ -79,8 +79,11 @@ $cancelStep = $meetingSet ? 2 : 1;
 $currentStep = ['appointment' => 1, 'pickup' => 2, 'done' => 3, 'cancelled' => $cancelStep][$status];
 
 $party = $isBuyer
-    ? ['role' => 'Penjual', 'name' => (string) $purchase['seller_name'], 'location' => (string) $purchase['seller_location'], 'phone' => (string) $purchase['seller_phone']]
-    : ['role' => 'Pembeli', 'name' => (string) $purchase['buyer_name'], 'location' => (string) $purchase['buyer_location'], 'phone' => (string) $purchase['buyer_phone']];
+    ? ['role' => 'Penjual', 'name' => (string) $purchase['seller_name'], 'location' => (string) $purchase['seller_location'], 'phone' => (string) $purchase['seller_phone'], 'avatar' => (string) ($purchase['seller_avatar'] ?? '')]
+    : ['role' => 'Pembeli', 'name' => (string) $purchase['buyer_name'], 'location' => (string) $purchase['buyer_location'], 'phone' => (string) $purchase['buyer_phone'], 'avatar' => (string) ($purchase['buyer_avatar'] ?? '')];
+
+$partyAvatar = trim((string) $party['avatar']);
+$partyAvatarUrl = $partyAvatar === '' ? asset('img/profile-placeholder.webp') : Storage::resolve($partyAvatar);
 
 $wa = preg_replace('/\D/', '', $party['phone']);
 $wa = str_starts_with($wa, '0') ? '62' . substr($wa, 1) : $wa;
@@ -248,7 +251,7 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                     <h2 class="h5 fw-bold text-primary mb-3" id="partyTitle">Pihak Terkait</h2>
                     <div class="pk-party">
                         <div class="d-flex align-items-center gap-3 min-w-0">
-                            <img class="pk-party__avatar" src="<?= esc(asset('img/profile-placeholder.webp')) ?>" alt="" width="52" height="52">
+                            <img class="pk-party__avatar" src="<?= esc($partyAvatarUrl) ?>" alt="<?= esc($party['name']) ?>" width="52" height="52" loading="lazy">
                             <div class="min-w-0">
                                 <p class="pk-party__name mb-1 text-truncate"><?= esc($party['name']) ?></p>
                                 <p class="pk-party__loc mb-0 d-inline-flex align-items-center gap-1">

@@ -327,6 +327,7 @@ SELECT
     COALESCE(buyer.location, 'Area Kampus') AS buyer_location,
     COALESCE(seller.name, 'Penjual Kampus') AS seller_name,
     seller.phone AS seller_phone,
+    seller.avatar AS seller_avatar,
     COALESCE(seller.location, 'Area Kampus') AS seller_location,
     seller.district AS seller_district,
     seller.subdistrict AS seller_subdistrict,
@@ -357,6 +358,7 @@ LEFT JOIN LATERAL (
 ) buyer ON TRUE
 LEFT JOIN LATERAL (
     SELECT prof.name, prof.phone,
+        NULLIF(TRIM(att.file_path), '') AS avatar,
         NULLIF(TRIM(prof.district), '') AS district,
         NULLIF(TRIM(prof.subdistrict), '') AS subdistrict,
         COALESCE(
@@ -366,6 +368,7 @@ LEFT JOIN LATERAL (
             NULLIF(TRIM(prof.campus), '')
         ) AS location
     FROM user_profiles prof
+    LEFT JOIN attachments att ON att.attachment_id = prof.attachment_id
     WHERE prof.user_id = p.user_id
     ORDER BY prof.profile_id DESC
     LIMIT 1
