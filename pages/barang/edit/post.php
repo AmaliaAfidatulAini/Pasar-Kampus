@@ -162,6 +162,10 @@ function update(): string
         throw new InvalidArgumentException('Barang tidak ditemukan.');
     }
 
+    if (DB::fetch(DB::query('SELECT purchase_id FROM purchase WHERE product_id = ? AND cancelled_at IS NULL', [$productId]))) {
+        throw new InvalidArgumentException('Barang sedang dalam transaksi aktif, tidak dapat diubah.');
+    }
+
     $categoryId = 0;
     foreach (DB::fetchAll(DB::query('SELECT categories_id, category_name FROM categories')) as $category) {
         if (strcasecmp((string) $category['category_name'], $data['kategori']) === 0) {

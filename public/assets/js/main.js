@@ -1,5 +1,15 @@
+/* Bootstrap tooltips are opt-in, so initialize every [data-bs-toggle="tooltip"]
+   once Bootstrap has loaded. */
+const initTooltips = () => {
+	if (!window.bootstrap?.Tooltip) return;
+	document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
+		window.bootstrap.Tooltip.getOrCreateInstance(el);
+	});
+};
+
 document.addEventListener('DOMContentLoaded', () => {
 	lucide.createIcons()
+	initTooltips();
 });
 
 /* Navbar search: show the clear button only while the field has text. */

@@ -44,24 +44,28 @@ $editHref = $editUrl !== '' ? $editUrl : route('/barang/edit') . '?id=' . urlenc
 					<p class="text-body-secondary small mb-0">Harga: Rp. <?= esc($formattedPrice) ?></p>
 				</div>
 				<div class="col-12 col-sm-6 d-flex align-items-end justify-content-end column-gap-2 mt-3 mt-sm-0">
+					<?php // Bootstrap tooltips are opt-in: data-bs-toggle + data-bs-title are initialized in main.js. ?>
 					<?php if ((int) $purchase_id > 0): ?>
-						<a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center" href="<?= esc(route('/pesanan/detail?id=' . (int) $purchase_id)) ?>" title="Lihat pesanan" aria-label="Lihat pesanan">
+						<a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center" href="<?= esc(route('/pesanan/detail?id=' . (int) $purchase_id)) ?>" data-bs-toggle="tooltip" data-bs-title="Lihat pesanan" aria-label="Lihat pesanan">
 							<i data-lucide="tag" class="pk-icon" aria-hidden="true"></i>
 						</a>
 					<?php endif; ?>
-					<a class="btn btn-sm btn-outline-primary" href="<?= esc($detailHref) ?>">
+					<a class="btn btn-sm btn-outline-primary" href="<?= esc($detailHref) ?>" data-bs-toggle="tooltip" data-bs-title="Lihat detail barang" aria-label="Lihat detail barang">
 						<i data-lucide="eye" class="pk-icon" aria-hidden="true"></i>
 					</a>
-					<a class="btn btn-sm btn-primary d-inline-flex align-items-center" href="<?= esc($editHref) ?>" title="Edit barang" aria-label="Edit barang">
-						<i data-lucide="pencil" class="pk-icon" aria-hidden="true"></i>
-					</a>
-					<form method="post" action="<?= esc(route('/barang/post')) ?>" class="d-inline-flex" data-confirm-hapus="<?= esc($nama) ?>">
-						<input type="hidden" name="target" value="hapus">
-						<input type="hidden" name="id" value="<?= (int) $id ?>">
-						<button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" title="Hapus barang" aria-label="Hapus barang">
-							<i data-lucide="trash-2" class="pk-icon" aria-hidden="true"></i>
-						</button>
-					</form>
+					<?php // A non-zero purchase_id is an in-flight purchase: the listing is locked to edit and delete. ?>
+					<?php if ((int) $purchase_id < 1): ?>
+						<a class="btn btn-sm btn-primary d-inline-flex align-items-center" href="<?= esc($editHref) ?>" data-bs-toggle="tooltip" data-bs-title="Edit barang" aria-label="Edit barang">
+							<i data-lucide="pencil" class="pk-icon" aria-hidden="true"></i>
+						</a>
+						<form method="post" action="<?= esc(route('/barang/post')) ?>" class="d-inline-flex" data-confirm-hapus="<?= esc($nama) ?>">
+							<input type="hidden" name="target" value="hapus">
+							<input type="hidden" name="id" value="<?= (int) $id ?>">
+							<button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" data-bs-toggle="tooltip" data-bs-title="Hapus barang" aria-label="Hapus barang">
+								<i data-lucide="trash-2" class="pk-icon" aria-hidden="true"></i>
+							</button>
+						</form>
+					<?php endif; ?>
 				</div>
 			</div>
 		</div>

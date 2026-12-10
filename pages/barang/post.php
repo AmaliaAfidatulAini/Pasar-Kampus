@@ -41,6 +41,10 @@ function hapus(): string
         throw new InvalidArgumentException('Barang tidak ditemukan.');
     }
 
+    if (DB::fetch(DB::query('SELECT purchase_id FROM purchase WHERE product_id = ? AND cancelled_at IS NULL', [$productId]))) {
+        throw new InvalidArgumentException('Barang sedang dalam transaksi aktif, tidak dapat dihapus.');
+    }
+
     $attachments = DB::fetchAll(DB::query('SELECT file_path FROM attachments WHERE product_id = ?', [$productId]));
 
     DB::connection()->beginTransaction();

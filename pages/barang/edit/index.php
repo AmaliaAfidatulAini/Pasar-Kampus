@@ -10,6 +10,11 @@ $editProductRow = DB::query(
     'fetch'
 );
 $editProduct = is_array($editProductRow) ? $editProductRow : null;
+$productId = (int) ($editProduct['id'] ?? 0);
+if ($productId > 0 && DB::fetch(DB::query('SELECT purchase_id FROM purchase WHERE product_id = ? AND cancelled_at IS NULL', [$productId]))) {
+    flash('error', 'Barang sedang dalam transaksi aktif, tidak dapat diubah.');
+    redirect('/barang', 303);
+}
 $formValues = [
     'namaBarang' => (string) ($editProduct['title'] ?? ''),
     'kategori' => (string) ($editProduct['category'] ?? ''),
@@ -19,7 +24,6 @@ $formValues = [
     'deskripsi' => (string) ($editProduct['description'] ?? ''),
 ];
 
-$productId = (int) ($editProduct['id'] ?? 0);
 $coverImage = '';
 $thumbImages = [];
 foreach (DB::fetchAll(DB::query(
