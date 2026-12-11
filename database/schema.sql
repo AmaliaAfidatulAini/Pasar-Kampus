@@ -3,7 +3,7 @@
 
 DROP TABLE IF EXISTS invoice, attachments, report_users, offer, purchase,
     products_tags, products, tags, user_preferences, categories, campuses,
-    social_media, user_profiles, users CASCADE;
+    user_profiles, users CASCADE;
 
 CREATE TABLE users (
     user_id SERIAL PRIMARY KEY,
@@ -40,16 +40,6 @@ CREATE TABLE user_profiles (
     ),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE social_media (
-    social_media_id SERIAL PRIMARY KEY,
-    profile_id INT,
-    platform VARCHAR(255) NOT NULL,
-    username_link VARCHAR(255) NOT NULL,
-    CONSTRAINT fk_social_media_user_profiles FOREIGN KEY (profile_id) REFERENCES user_profiles(profile_id) ON DELETE CASCADE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE categories (

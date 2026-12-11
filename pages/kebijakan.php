@@ -34,7 +34,6 @@ declare(strict_types=1);
                         </p>
                         <ul class="mb-3">
                             <li>Data identitas yang diisi pengguna (nama lengkap, email, nomor telepon WhatsApp, NIM, nama kampus, dan lokasi domisili kecamatan) hanya dimanfaatkan untuk verifikasi status kemahasiswaan serta koordinasi serah terima transaksi.</li>
-                            <li>Pengguna diwajibkan mencantumkan akun media sosial aktif (Instagram, X, atau LinkedIn) pada profil guna meningkatkan kredibilitas dan rasa saling percaya antar-pengguna.</li>
                             <li>Data pribadi Anda tidak akan pernah dijual atau diserahkan kepada pihak luar tanpa izin.</li>
                         </ul>
                         <div class="alert alert-primary border-0 rounded-3 mb-0" style="background-color: #EEF2FF; color: #1D356D;">
