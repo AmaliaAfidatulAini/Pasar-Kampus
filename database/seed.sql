@@ -207,21 +207,12 @@ FROM (VALUES
 JOIN products p ON p.item_name = seed.item_name
 JOIN users buyers ON buyers.email = seed.buyer_email;
 
--- Invoice Dummy: payment proof attachment (attachment_type 3, no product/report owner)
-WITH proof AS (
-    INSERT INTO attachments (product_id, report_id, attachment_type,
-                             file_path, file_name, file_type, file_size)
-    VALUES (NULL, NULL, 3,
-            'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800',
-            'bukti-pembayaran-kalkulator.jpg', 'image/jpeg', 128000)
-    RETURNING attachment_id
-)
-INSERT INTO invoice (purchase_id, attachment_id, pay, return, method, created_at)
-SELECT pu.purchase_id, proof.attachment_id, 100000, 5000, 'Tunai', CURRENT_TIMESTAMP - INTERVAL '3 days'
-FROM proof
-JOIN purchase pu ON pu.cancelled_at IS NULL
+-- Completion marker: the invoice row is what makes this purchase Done.
+INSERT INTO invoice (purchase_id, created_at)
+SELECT pu.purchase_id, CURRENT_TIMESTAMP - INTERVAL '3 days'
+FROM purchase pu
 JOIN products p ON p.product_id = pu.product_id
-WHERE p.item_name = 'Kalkulator Scientific';
+WHERE p.item_name = 'Kalkulator Scientific' AND pu.cancelled_at IS NULL;
 
 -- Report Dummy
 INSERT INTO report_users (user_id, product_id, report_type, description, created_at, review_status, decision)

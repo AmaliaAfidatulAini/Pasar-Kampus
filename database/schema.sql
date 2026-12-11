@@ -182,8 +182,7 @@ CREATE TABLE report_users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- attachment_type: 0 avatar, 1 product primary, 2 product secondary, 3 invoice proof.
--- Invoice proof rows MUST have product_id = NULL and report_id = NULL.
+-- attachment_type: 0 avatar, 1 product primary, 2 product secondary.
 CREATE TABLE attachments (
     attachment_id SERIAL PRIMARY KEY,
     report_id INT,
@@ -203,13 +202,7 @@ CREATE TABLE attachments (
 CREATE TABLE invoice (
     invoice_id SERIAL PRIMARY KEY,
     purchase_id INT NOT NULL UNIQUE,
-    attachment_id INT NOT NULL UNIQUE,
-    pay NUMERIC(19, 0) NOT NULL CHECK (pay >= 0),
-    return NUMERIC(19, 0) NOT NULL DEFAULT 0 CHECK (return >= 0),
-    method VARCHAR(20) NOT NULL CHECK (method IN ('Tunai', 'Transfer')),
     CONSTRAINT fk_invoice_purchase FOREIGN KEY (purchase_id) REFERENCES purchase(purchase_id) ON DELETE CASCADE,
-    CONSTRAINT fk_invoice_attachments FOREIGN KEY (attachment_id) REFERENCES attachments(attachment_id) ON DELETE RESTRICT,
-    CONSTRAINT chk_invoice_change CHECK (pay >= return),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

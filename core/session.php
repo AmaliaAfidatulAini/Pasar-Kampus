@@ -93,11 +93,22 @@ class Session
 		return '/login?redirect=' . rawurlencode($current);
 	}
 
+	/**
+	 * A logged-out visitor still owns a $_SESSION: the user header stamps
+	 * expiry_sweep_at and flash() queues messages, so auth is the presence of an
+	 * identity, not a non-empty session array. Login writes the users row, so a real
+	 * session always carries user_id.
+	 */
+	private static function has_identity(mixed $session): bool
+	{
+		return is_array($session) && (int) ($session['user_id'] ?? 0) > 0;
+	}
+
 	public static function is_auth(string $redirect = '/login', int $response_code = 302)
 	{
 		$session = self::get();
 
-		if (!is_array($session)) {
+		if (!self::has_identity($session)) {
 			redirect(self::auth_redirect($redirect), $response_code);
 			return;
 		}
@@ -117,7 +128,7 @@ class Session
 	{
 		$session = self::get();
 
-		if (is_array($session)) {
+		if (self::has_identity($session)) {
 			redirect($redirect, $response_code);
 			return;
 		}

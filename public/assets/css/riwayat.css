@@ -104,11 +104,3 @@
 	border-radius: 12px;
 	background: #FEF2F2;
 }
-
-.pk-proof-img {
-	display: block;
-	max-width: 100%;
-	height: auto;
-	border: 1px solid var(--pk-border);
-	border-radius: 12px;
-}

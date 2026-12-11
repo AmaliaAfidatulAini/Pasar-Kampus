@@ -39,35 +39,6 @@ function purchase_for_actor(int $purchaseId, int $actorId): array
     return $purchase;
 }
 
-/** Stores the payment proof and returns the row data for its attachment insert. */
-function store_proof(array $file, int $purchaseId): array
-{
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new InvalidArgumentException('Unggah satu file gambar bukti bayar.');
-    }
-    if ((int) ($file['size'] ?? 0) > 5 * 1024 * 1024) {
-        throw new InvalidArgumentException('Ukuran bukti bayar maksimal 5MB.');
-    }
-
-    $mimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string) ($file['tmp_name'] ?? ''));
-    if (!is_string($mime) || !isset($mimes[$mime])) {
-        throw new InvalidArgumentException('Unggah satu file gambar bukti bayar.');
-    }
-
-    $name = 'inv_' . $purchaseId . '_' . bin2hex(random_bytes(8)) . '.' . $mimes[$mime];
-    if (!Storage::store('invoice', $file, $name)) {
-        throw new InvalidArgumentException('Bukti bayar gagal disimpan.');
-    }
-
-    return [
-        'relative' => 'invoice/' . $name,
-        'name' => $name,
-        'mime' => $mime,
-        'size' => (int) ($file['size'] ?? 0),
-    ];
-}
-
 function save_meeting(): void
 {
     global $userId;
@@ -106,74 +77,20 @@ function save_meeting(): void
     ]);
 }
 
-function save_invoice(): void
+function complete_order(): void
 {
     global $userId;
 
-    // `required` rejects the string "0", so presence is checked by hand and the
-    // rules only assert the type. Change is always derived server-side.
-    $input = [
-        'purchase_id' => $_POST['purchase_id'] ?? '',
-        'pay' => $_POST['pay'] ?? '',
-        'method' => $_POST['method'] ?? '',
-    ];
-    foreach (['purchase_id', 'pay'] as $field) {
-        if (!is_string($input[$field]) || trim($input[$field]) === '') {
-            throw new InvalidArgumentException('Lengkapi data invoice.');
-        }
-    }
-
-    $validation = Validator::make([
-        'purchase_id' => 'bail|required|numeric',
-        'pay' => 'bail|numeric',
-        'method' => 'bail|required|string',
-    ], $input);
+    $validation = Validator::make(['purchase_id' => 'bail|required|numeric|min:1'], $_POST);
 
     if ($validation->isFailed()) {
-        throw new InvalidArgumentException('Lengkapi data invoice.');
+        throw new InvalidArgumentException('Transaksi tidak valid.');
     }
 
-    $result = (object) $validation->validated();
-    $purchaseId = (int) $result->purchase_id;
-    $purchase = purchase_for_actor($purchaseId, $userId);
-    $pay = (int) $result->pay;
-    $method = (string) $result->method;
-    $amount = (int) $purchase['amount'];
+    $purchaseId = (int) ((object) $validation->validated())->purchase_id;
+    purchase_for_actor($purchaseId, $userId);
 
-    if ($pay < $amount) {
-        throw new InvalidArgumentException('Bayar tidak boleh di bawah ' . format_rupiah($amount) . '.');
-    }
-    $change = $pay - $amount;
-    if (!in_array($method, ['Tunai', 'Transfer'], true)) {
-        throw new InvalidArgumentException('Pilih metode pembayaran.');
-    }
-    if ($method === 'Transfer' && $change !== 0) {
-        throw new InvalidArgumentException('Transfer tidak memiliki kembalian.');
-    }
-
-    $proof = store_proof($_FILES['proof'] ?? [], $purchaseId);
-
-    DB::connection()->beginTransaction();
-    try {
-        $attachment = DB::fetch(DB::query(
-            'INSERT INTO attachments (product_id, report_id, attachment_type, file_path, file_name, file_type, file_size)
-             VALUES (NULL, NULL, 3, ?, ?, ?, ?) RETURNING attachment_id',
-            [$proof['relative'], $proof['name'], $proof['mime'], $proof['size']]
-        ));
-        DB::query('SELECT create_invoice(?, ?, ?, ?, ?, ?)', [
-            $purchaseId,
-            $userId,
-            (int) $attachment['attachment_id'],
-            $pay,
-            $change,
-            $method,
-        ]);
-        DB::connection()->commit();
-    } catch (Throwable $error) {
-        DB::connection()->rollBack();
-        Storage::delete('invoice/' . $proof['name']);
-        throw $error;
-    }
+    DB::query('SELECT complete_purchase(?, ?)', [$purchaseId, $userId]);
 }
 
 function cancel_transaction(): void
@@ -213,9 +130,9 @@ function handle(): void
                 flash('success', 'Titik temu berhasil ditetapkan.');
                 break;
 
-            case 'invoice':
-                save_invoice();
-                flash('success', 'Invoice dibuat. Transaksi ditandai selesai.');
+            case 'complete':
+                complete_order();
+                flash('success', 'Pesanan berhasil diselesaikan.');
                 break;
 
             case 'cancel':

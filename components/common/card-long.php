@@ -46,18 +46,20 @@ $editHref = $editUrl !== '' ? $editUrl : route('/barang/edit') . '?id=' . urlenc
 				<div class="col-12 col-sm-6 d-flex align-items-end justify-content-end column-gap-2 mt-3 mt-sm-0">
 					<?php // Bootstrap tooltips are opt-in: data-bs-toggle + data-bs-title are initialized in main.js. ?>
 					<?php if ((int) $purchase_id > 0): ?>
-						<a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center" href="<?= esc(route('/pesanan/detail?id=' . (int) $purchase_id)) ?>" data-bs-toggle="tooltip" data-bs-title="Lihat pesanan" aria-label="Lihat pesanan">
+						<a class="btn btn-sm btn-warning d-inline-flex align-items-center" href="<?= esc(route('/pesanan/detail?id=' . (int) $purchase_id)) ?>" data-bs-toggle="tooltip" data-bs-title="Lihat pesanan" aria-label="Lihat pesanan">
 							<i data-lucide="tag" class="pk-icon" aria-hidden="true"></i>
 						</a>
 					<?php endif; ?>
 					<a class="btn btn-sm btn-outline-primary" href="<?= esc($detailHref) ?>" data-bs-toggle="tooltip" data-bs-title="Lihat detail barang" aria-label="Lihat detail barang">
 						<i data-lucide="eye" class="pk-icon" aria-hidden="true"></i>
 					</a>
-					<?php // A non-zero purchase_id is an in-flight purchase: the listing is locked to edit and delete. ?>
+					<?php // A non-zero purchase_id is an in-flight purchase: edit stays locked; delete is allowed once the order is Terjual. ?>
 					<?php if ((int) $purchase_id < 1): ?>
 						<a class="btn btn-sm btn-primary d-inline-flex align-items-center" href="<?= esc($editHref) ?>" data-bs-toggle="tooltip" data-bs-title="Edit barang" aria-label="Edit barang">
 							<i data-lucide="pencil" class="pk-icon" aria-hidden="true"></i>
 						</a>
+					<?php endif; ?>
+					<?php if ((int) $purchase_id < 1 || $status === 'Terjual'): ?>
 						<form method="post" action="<?= esc(route('/barang/post')) ?>" class="d-inline-flex" data-confirm-hapus="<?= esc($nama) ?>">
 							<input type="hidden" name="target" value="hapus">
 							<input type="hidden" name="id" value="<?= (int) $id ?>">

@@ -332,7 +332,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM invoice WHERE purchase_id = p_purchase_id
     ) THEN
-        RAISE EXCEPTION 'Purchase % sudah memiliki invoice', p_purchase_id;
+        RAISE EXCEPTION 'Purchase % sudah selesai', p_purchase_id;
     END IF;
 
     IF v_purchase.created_at IS NOT NULL
@@ -365,15 +365,12 @@ BEGIN
 END;
 $$;
 
--- Invoice: seller records payment with a proof attachment; product derives as Done.
+-- Complete the order: the invoice row is what makes the purchase Done.
 DROP FUNCTION IF EXISTS create_invoice(integer, integer, integer, numeric, numeric, varchar);
-CREATE OR REPLACE FUNCTION create_invoice(
+DROP FUNCTION IF EXISTS complete_purchase(integer, integer);
+CREATE OR REPLACE FUNCTION complete_purchase(
     p_purchase_id INT,
-    p_actor_id INT,
-    p_attachment_id INT,
-    p_pay NUMERIC,
-    p_return NUMERIC,
-    p_method VARCHAR
+    p_actor_id INT
 )
 RETURNS INT
 LANGUAGE plpgsql
@@ -399,7 +396,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM invoice WHERE purchase_id = p_purchase_id
     ) THEN
-        RAISE EXCEPTION 'Purchase % sudah memiliki invoice', p_purchase_id;
+        RAISE EXCEPTION 'Purchase % sudah selesai', p_purchase_id;
     END IF;
 
     IF v_purchase.meeting_lat IS NULL OR v_purchase.meeting_lng IS NULL THEN
@@ -411,25 +408,11 @@ BEGIN
     WHERE product_id = v_purchase.product_id;
 
     IF p_actor_id <> v_seller THEN
-        RAISE EXCEPTION 'Hanya penjual yang dapat membuat invoice';
+        RAISE EXCEPTION 'Hanya penjual yang dapat menyelesaikan pesanan';
     END IF;
 
-    IF p_method IS NULL OR p_method NOT IN ('Tunai', 'Transfer') THEN
-        RAISE EXCEPTION 'Metode pembayaran tidak valid';
-    END IF;
-
-    IF p_pay IS NULL OR p_return IS NULL
-       OR p_pay < 0 OR p_return < 0
-       OR p_pay - p_return <> v_purchase.amount THEN
-        RAISE EXCEPTION 'pay - return harus sama dengan amount (%)', v_purchase.amount;
-    END IF;
-
-    IF p_method = 'Transfer' AND p_return <> 0 THEN
-        RAISE EXCEPTION 'Transfer tidak memiliki kembalian';
-    END IF;
-
-    INSERT INTO invoice (purchase_id, attachment_id, pay, return, method)
-    VALUES (p_purchase_id, p_attachment_id, p_pay, p_return, p_method)
+    INSERT INTO invoice (purchase_id)
+    VALUES (p_purchase_id)
     RETURNING invoice_id INTO v_invoice_id;
 
     RETURN v_invoice_id;
@@ -463,7 +446,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM invoice WHERE purchase_id = p_purchase_id
     ) THEN
-        RAISE EXCEPTION 'Purchase % sudah memiliki invoice', p_purchase_id;
+        RAISE EXCEPTION 'Purchase % sudah selesai', p_purchase_id;
     END IF;
 
     SELECT user_id INTO v_seller
@@ -514,7 +497,7 @@ AS $$
 $$;
 
 -- Trigger function: auto-cancel a pending purchase row when inserted or updated
--- after exceeding 7 days from created_at without an invoice.
+-- after exceeding 7 days from created_at without a completion record.
 DROP TRIGGER IF EXISTS trg_purchase_timeout_before_row ON purchase;
 DROP FUNCTION IF EXISTS trg_purchase_check_timeout();
 CREATE OR REPLACE FUNCTION trg_purchase_check_timeout()
@@ -580,7 +563,7 @@ CREATE TRIGGER trg_purchase_timeout_after_stmt
     FOR EACH STATEMENT
     EXECUTE FUNCTION trg_purchase_sweep_expired();
 
--- Trigger function: reject creating an invoice for a cancelled or expired purchase.
+-- Trigger function: reject completing a cancelled or expired purchase.
 DROP TRIGGER IF EXISTS trg_invoice_reject_expired_purchase ON invoice;
 DROP FUNCTION IF EXISTS trg_invoice_check_purchase_timeout();
 CREATE OR REPLACE FUNCTION trg_invoice_check_purchase_timeout()

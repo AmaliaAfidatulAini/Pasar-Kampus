@@ -332,15 +332,10 @@ SELECT
     seller.district AS seller_district,
     seller.subdistrict AS seller_subdistrict,
     i.invoice_id,
-    i.pay,
-    i."return" AS change_amount,
-    i.method,
-    i.created_at AS invoiced_at,
-    proof.file_path AS proof_path
+    i.created_at AS invoiced_at
 FROM purchase pu
 JOIN products p ON p.product_id = pu.product_id
 LEFT JOIN invoice i ON i.purchase_id = pu.purchase_id
-LEFT JOIN attachments proof ON proof.attachment_id = i.attachment_id
 LEFT JOIN LATERAL (
     SELECT prof.name, prof.phone,
         NULLIF(TRIM(att.file_path), '') AS avatar,

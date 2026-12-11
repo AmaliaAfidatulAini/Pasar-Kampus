@@ -9,8 +9,6 @@
 		focusCancel: true,
 	});
 
-	const rupiah = (value) => 'Rp. ' + new Intl.NumberFormat('id-ID').format(value);
-
 	/* ---- Map ---- */
 	const mapEl = document.getElementById('meetMap');
 	if (body && mapEl) {
@@ -325,115 +323,19 @@
 		});
 	});
 
-	/* ---- Invoice form ---- */
-	const invoiceForm = document.getElementById('invoiceForm');
-	if (invoiceForm) {
-		const payInput = document.getElementById('invoicePay');
-		const returnInput = document.getElementById('invoiceReturn');
-		const methodInput = document.getElementById('invoiceMethod');
-		const proofInput = document.getElementById('invoiceProof');
-		const payErrorSlot = document.getElementById('invoicePayError');
-		const invoiceAmount = Number(invoiceForm.dataset.amount);
-		const invoiceAmountLabel = invoiceForm.dataset.amountLabel || '';
-
-		const showInvoiceError = (id, message) => {
-			const slot = document.getElementById(id);
-			if (!slot) return;
-			slot.textContent = message;
-			slot.classList.add('d-block');
-		};
-		const clearInvoiceError = (id) => {
-			const slot = document.getElementById(id);
-			if (!slot) return;
-			slot.textContent = '';
-			slot.classList.remove('d-block');
-		};
-
-		const syncInvoiceReturn = () => {
-			if (!returnInput) return;
-			const raw = payInput ? payInput.value.trim() : '';
-			const value = Number(raw);
-			const change = raw !== '' && Number.isInteger(value) && value >= invoiceAmount
-				? value - invoiceAmount
-				: 0;
-			returnInput.value = String(change);
-		};
-
-		syncInvoiceReturn();
-
-		payInput?.addEventListener('change', () => {
-			syncInvoiceReturn();
-			const raw = payInput.value.trim();
-			const value = Number(raw);
-			if (raw !== '' && (!Number.isInteger(value) || value < invoiceAmount)) {
-				showInvoiceError('invoicePayError', 'Bayar tidak boleh di bawah ' + invoiceAmountLabel + '.');
-			} else if (payErrorSlot?.classList.contains('d-block')) {
-				clearInvoiceError('invoicePayError');
-			}
-		});
-		payInput?.addEventListener('input', () => {
-			syncInvoiceReturn();
-			const raw = payInput.value.trim();
-			const value = Number(raw);
-			if (raw !== '' && Number.isInteger(value) && value >= invoiceAmount) {
-				clearInvoiceError('invoicePayError');
-			}
-		});
-
-		invoiceForm.addEventListener('submit', (event) => {
+	/* ---- Complete order form ---- */
+	document.querySelectorAll('form[data-confirm-selesaikan]').forEach((form) => {
+		form.addEventListener('submit', (event) => {
 			event.preventDefault();
-
-			const errorSlots = ['invoicePayError', 'invoiceReturnError', 'invoiceMethodError', 'invoiceProofError'];
-			errorSlots.forEach(clearInvoiceError);
-			syncInvoiceReturn();
-
-			const payRaw = payInput ? payInput.value.trim() : '';
-			const pay = Number(payRaw);
-			const method = methodInput ? methodInput.value : '';
-			const payValid = payRaw !== '' && Number.isInteger(pay) && pay >= invoiceAmount;
-			const change = payValid ? pay - invoiceAmount : 0;
-			let ok = true;
-
-			if (payRaw === '' || !Number.isInteger(pay) || pay < 0) {
-				showInvoiceError('invoicePayError', 'Bayar harus angka minimal ' + invoiceAmountLabel + '.');
-				ok = false;
-			} else if (pay < invoiceAmount) {
-				showInvoiceError('invoicePayError', 'Bayar tidak boleh di bawah ' + invoiceAmountLabel + '.');
-				ok = false;
-			}
-			if (method !== 'Tunai' && method !== 'Transfer') {
-				showInvoiceError('invoiceMethodError', 'Pilih metode pembayaran.');
-				ok = false;
-			}
-			if (payValid && method === 'Transfer' && change !== 0) {
-				showInvoiceError('invoiceReturnError', 'Transfer tidak memiliki kembalian. Sesuaikan bayar menjadi ' + invoiceAmountLabel + '.');
-				ok = false;
-			}
-
-			const files = proofInput ? proofInput.files : null;
-			if (!files || files.length !== 1 || !String(files[0].type).startsWith('image/')) {
-				showInvoiceError('invoiceProofError', 'Unggah satu file gambar bukti bayar.');
-				ok = false;
-			}
-			if (!ok) return;
-
-			const modal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('invoiceModal'));
-			modal.hide();
-
 			swal.fire({
 				icon: 'question',
-				title: 'Simpan Invoice',
-				text: 'Simpan invoice untuk transaksi ' + invoiceForm.dataset.code + '? Bayar ' + rupiah(pay)
-					+ ', kembali ' + rupiah(change) + ', metode ' + method + '.',
+				title: 'Selesaikan Pesanan',
+				text: 'Pesanan ' + form.dataset.confirmSelesaikan + ' akan ditandai selesai. Lanjutkan?',
 				showCancelButton: true,
-				confirmButtonText: 'Ya, simpan',
+				confirmButtonText: 'Ya, selesaikan',
 			}).then((result) => {
-				if (result.isConfirmed) {
-					HTMLFormElement.prototype.submit.call(invoiceForm);
-					return;
-				}
-				modal.show();
+				if (result.isConfirmed) HTMLFormElement.prototype.submit.call(form);
 			});
 		});
-	}
+	});
 })();

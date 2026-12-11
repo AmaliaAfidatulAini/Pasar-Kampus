@@ -41,7 +41,13 @@ function hapus(): string
         throw new InvalidArgumentException('Barang tidak ditemukan.');
     }
 
-    if (DB::fetch(DB::query('SELECT purchase_id FROM purchase WHERE product_id = ? AND cancelled_at IS NULL', [$productId]))) {
+    if (DB::fetch(DB::query(
+        'SELECT pu.purchase_id
+         FROM purchase pu
+         LEFT JOIN invoice i ON i.purchase_id = pu.purchase_id
+         WHERE pu.product_id = ? AND pu.cancelled_at IS NULL AND i.invoice_id IS NULL',
+        [$productId]
+    ))) {
         throw new InvalidArgumentException('Barang sedang dalam transaksi aktif, tidak dapat dihapus.');
     }
 

@@ -30,7 +30,7 @@ $meetingSet = $purchase['meeting_lat'] !== null && $purchase['meeting_lng'] !== 
 $over = $status === 'done' || $status === 'cancelled';
 $cancelAllowed = !$over && ($isSeller || ($isBuyer && !$meetingSet));
 $canSetMeeting = $isSeller && $status === 'appointment';
-$canInvoice = $isSeller && $status === 'pickup';
+$canComplete = $isSeller && $status === 'pickup';
 
 $transactionCode = 'PK-' . str_pad((string) $purchaseId, 6, '0', STR_PAD_LEFT);
 $productUrl = route('/barang/detail?id=' . (int) $purchase['product_id']);
@@ -289,10 +289,15 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                                 <i data-lucide="x-circle" class="pk-icon" aria-hidden="true"></i><span>Transaksi Dibatalkan</span>
                             </button>
                         <?php else: ?>
-                            <?php if ($canInvoice): ?>
-                                <button type="button" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" id="invoiceBtn" data-bs-toggle="modal" data-bs-target="#invoiceModal">
-                                    <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Buat Invoice</span>
-                                </button>
+                            <?php if ($canComplete): ?>
+                                <form method="post" action="<?= esc(route('/pesanan/post')) ?>" data-confirm-selesaikan="<?= esc($transactionCode) ?>">
+                                    <input type="hidden" name="action" value="complete">
+                                    <input type="hidden" name="purchase_id" value="<?= $purchaseId ?>">
+                                    <input type="hidden" name="redirect" value="<?= esc($selfUrl) ?>">
+                                    <button type="submit" class="btn btn-success w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                                        <i data-lucide="circle-check-big" class="pk-icon" aria-hidden="true"></i><span>Selesaikan Pesanan</span>
+                                    </button>
+                                </form>
                             <?php endif; ?>
                             <button type="button" class="btn btn-warning w-100 d-inline-flex align-items-center justify-content-center gap-2" id="cancelBtn" data-bs-toggle="modal" data-bs-target="#cancelModal"<?= $cancelAllowed ? '' : ' disabled' ?>>
                                 <i data-lucide="x-circle" class="pk-icon" aria-hidden="true"></i><span>Batalkan Transaksi</span>
@@ -331,61 +336,6 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                     <div class="modal-footer p-4">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-warning">Kirim Pembatalan</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
-
-<?php if ($canInvoice): ?>
-    <div class="modal fade" id="invoiceModal" tabindex="-1" aria-labelledby="invoiceModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4">
-                <div class="modal-header p-4">
-                    <h2 class="modal-title h5 fw-bold text-primary" id="invoiceModalTitle">Buat Invoice</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <form id="invoiceForm" method="post" action="<?= esc(route('/pesanan/post')) ?>" enctype="multipart/form-data" novalidate
-                    data-amount="<?= (int) $purchase['amount'] ?>"
-                    data-amount-label="<?= esc(format_rupiah((int) $purchase['amount'])) ?>"
-                    data-code="<?= esc($transactionCode) ?>">
-                    <input type="hidden" name="action" value="invoice">
-                    <input type="hidden" name="purchase_id" value="<?= $purchaseId ?>">
-                    <input type="hidden" name="redirect" value="<?= esc($selfUrl) ?>">
-                    <div class="modal-body p-4">
-                        <p class="text-body-secondary">Transaksi <strong><?= esc($transactionCode) ?></strong> &middot; <?= esc(format_rupiah((int) $purchase['amount'])) ?></p>
-                        <div class="row g-3">
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-semibold" for="invoicePay">Bayar</label>
-                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" type="number" id="invoicePay" name="pay" min="<?= (int) $purchase['amount'] ?>" step="500" value="<?= (int) $purchase['amount'] ?>" required></div>
-                                <div class="invalid-feedback" id="invoicePayError"></div>
-                            </div>
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-semibold" for="invoiceReturn">Kembali</label>
-                                <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control bg-body-tertiary" type="text" inputmode="numeric" id="invoiceReturn" value="0" disabled tabindex="-1" aria-readonly="true"></div>
-                                <div class="invalid-feedback" id="invoiceReturnError"></div>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold" for="invoiceMethod">Metode Pembayaran</label>
-                                <select class="form-select" id="invoiceMethod" name="method" required>
-                                    <option value="">Pilih metode</option>
-                                    <option value="Tunai">Tunai</option>
-                                    <option value="Transfer">Transfer</option>
-                                </select>
-                                <div class="invalid-feedback" id="invoiceMethodError"></div>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold" for="invoiceProof">Bukti Bayar</label>
-                                <input class="form-control" type="file" id="invoiceProof" name="proof" accept="image/*" required>
-                                <div class="form-text">Satu file gambar (JPG/PNG).</div>
-                                <div class="invalid-feedback" id="invoiceProofError"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer p-4">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">Simpan Invoice</button>
                     </div>
                 </form>
             </div>

@@ -24,7 +24,6 @@ if ((int) $invoice['seller_id'] !== $userId && (int) $invoice['buyer_id'] !== $u
 }
 
 $invoiceCode = 'INV-' . str_pad((string) $invoiceId, 6, '0', STR_PAD_LEFT);
-$transactionCode = 'PK-' . str_pad((string) $invoice['purchase_id'], 6, '0', STR_PAD_LEFT);
 $detailUrl = route('/pesanan/detail?id=' . (int) $invoice['purchase_id']);
 $productUrl = route('/barang/detail?id=' . (int) $invoice['product_id']);
 $invoicedAt = format_tanggal((string) $invoice['invoiced_at']) . ' | ' . date('H:i', strtotime((string) $invoice['invoiced_at']));
@@ -43,9 +42,9 @@ $invoicedAt = format_tanggal((string) $invoice['invoiced_at']) . ' | ' . date('H
     <div class="pb-3 mb-4 border-bottom">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             <h1 class="h2 fw-bold text-primary mb-0">Detail Invoice</h1>
-            <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Lunas</span>
+            <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Selesai</span>
         </div>
-        <p class="text-body-secondary mb-0">Rincian pembayaran dan bukti transaksi.</p>
+        <p class="text-body-secondary mb-0">Rincian transaksi yang telah selesai.</p>
     </div>
 
     <div class="row g-4">
@@ -77,20 +76,8 @@ $invoicedAt = format_tanggal((string) $invoice['invoiced_at']) . ' | ' . date('H
                                     <td><?= esc((string) $invoice['buyer_name']) ?></td>
                                 </tr>
                                 <tr>
-                                    <th scope="row">Metode</th>
-                                    <td><?= esc((string) $invoice['method']) ?></td>
-                                </tr>
-                                <tr>
                                     <th scope="row">Total</th>
                                     <td class="text-end text-warning"><?= esc(format_rupiah((int) $invoice['amount'])) ?></td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Bayar</th>
-                                    <td class="text-end text-success"><?= esc(format_rupiah((int) $invoice['pay'])) ?></td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Kembalian</th>
-                                    <td class="text-end text-secondary"><?= esc(format_rupiah((int) $invoice['change_amount'])) ?></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -100,13 +87,6 @@ $invoicedAt = format_tanggal((string) $invoice['invoiced_at']) . ' | ' . date('H
         </div>
 
         <div class="col-12 col-lg-5">
-            <section class="card rounded-3 mb-4" aria-labelledby="invoiceProofTitle">
-                <div class="card-body p-4">
-                    <h2 class="h5 fw-bold text-primary mb-3" id="invoiceProofTitle">Bukti Pembayaran</h2>
-                    <img class="pk-proof-img" src="<?= esc(Storage::resolve((string) $invoice['proof_path'])) ?>" alt="Bukti pembayaran transaksi <?= esc($transactionCode) ?>" width="900" height="600" loading="lazy">
-                </div>
-            </section>
-
             <section class="card rounded-3" aria-labelledby="invoiceActionsTitle">
                 <div class="card-body p-4">
                     <div class="d-grid gap-2">
