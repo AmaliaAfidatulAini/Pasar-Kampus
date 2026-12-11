@@ -921,3 +921,48 @@ AS $$
         LIMIT 1
     ) act ON TRUE;
 $$;
+
+-- Admin dashboard trend: products posted and invoices completed per period bucket.
+-- p_period: 'week' = 7 daily buckets, 'month' = 30 daily, anything else = 12 monthly.
+-- p_category_id: NULL or < 1 disables the category filter.
+DROP FUNCTION IF EXISTS admin_activity_trend(varchar, integer);
+CREATE OR REPLACE FUNCTION admin_activity_trend(p_period VARCHAR, p_category_id INT)
+RETURNS TABLE (bucket DATE, posted BIGINT, invoiced BIGINT)
+LANGUAGE sql STABLE
+AS $$
+    WITH params AS (
+        SELECT
+            (CASE WHEN p_period = 'week' THEN CURRENT_DATE - 6
+                  WHEN p_period = 'month' THEN CURRENT_DATE - 29
+                  ELSE date_trunc('month', CURRENT_DATE) - INTERVAL '11 months' END)::date AS start_day,
+            (CASE WHEN p_period = 'year' THEN INTERVAL '1 month' ELSE INTERVAL '1 day' END) AS step,
+            (CASE WHEN p_period = 'year' THEN 'month' ELSE 'day' END) AS unit
+    ),
+    buckets AS (
+        SELECT generate_series(p.start_day::timestamp, CURRENT_DATE::timestamp, p.step)::date AS day
+        FROM params p
+    ),
+    posted AS (
+        SELECT date_trunc(p.unit, pr.created_at)::date AS day, COUNT(*)::bigint AS total
+        FROM products pr
+        CROSS JOIN params p
+        WHERE pr.created_at >= p.start_day
+          AND (p_category_id IS NULL OR p_category_id < 1 OR pr.category_id = p_category_id)
+        GROUP BY 1
+    ),
+    invoiced AS (
+        SELECT date_trunc(p.unit, i.created_at)::date AS day, COUNT(*)::bigint AS total
+        FROM invoice i
+        JOIN purchase pu ON pu.purchase_id = i.purchase_id
+        JOIN products pr ON pr.product_id = pu.product_id
+        CROSS JOIN params p
+        WHERE i.created_at >= p.start_day
+          AND (p_category_id IS NULL OR p_category_id < 1 OR pr.category_id = p_category_id)
+        GROUP BY 1
+    )
+    SELECT b.day, COALESCE(po.total, 0)::bigint, COALESCE(iv.total, 0)::bigint
+    FROM buckets b
+    LEFT JOIN posted po ON po.day = b.day
+    LEFT JOIN invoiced iv ON iv.day = b.day
+    ORDER BY b.day;
+$$;
