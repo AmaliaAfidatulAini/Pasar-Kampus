@@ -103,7 +103,20 @@ Component::include('admin/header', [
                         <h2 class="h5 fw-bold mb-1">Aktivitas terbaru</h2>
                         <p class="small text-body-secondary mb-0">Sepuluh aktivitas terbaru dari katalog, transaksi, dan akun.</p>
                     </div>
-                    <div id="adminActivityList" class="admin-activity-list"></div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-center mb-0" id="adminActivityTable">
+                            <thead>
+                                <tr>
+                                    <th class="dt-head-center" style="width: 70px;">No.</th>
+                                    <th class="dt-head-center" style="width: 150px;">Tipe</th>
+                                    <th class="dt-head-center">Aktivitas</th>
+                                    <th class="dt-head-center text-start" style="width: 50%;">Detail</th>
+                                    <th class="dt-head-center text-end" style="width: 190px;">Waktu</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminActivityList"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

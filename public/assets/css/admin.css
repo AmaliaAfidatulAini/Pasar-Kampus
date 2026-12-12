@@ -507,13 +507,6 @@ body.admin-body {
     font-weight: 500;
 }
 
-/* Activity Feed (Live Website Monitor) */
-.admin-activity-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
 @media (max-width: 768px) {
     .admin-sidebar-overlay {
         position: fixed;
@@ -589,18 +582,6 @@ body.admin-body {
 }
 .admin-sidebar :focus-visible {
     outline-color: #FFFFFF;
-}
-
-.admin-activity-list > p {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--admin-border);
-}
-
-.admin-activity-list > p:last-child {
-    border-bottom: 0;
 }
 
 /* =========================================================

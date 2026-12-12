@@ -67,6 +67,16 @@ const formatDateTime = value => {
     const pad = number => String(number).padStart(2, '0');
     return `${date.getDate()}-${date.getMonth() + 1}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
+// One badge class per v_admin_activity type; shared by the dashboard feed and
+// the logs table so the same event reads the same colour in both places.
+const logTypeClasses = {
+    product_added: 'text-bg-success',
+    purchase: 'text-bg-primary',
+    offer: 'text-bg-info',
+    invoice: 'text-bg-secondary',
+    report: 'text-bg-warning',
+    user: 'text-bg-dark'
+};
 // Table cells are re-rendered on every draw, so tooltips are (re)initialised from
 // the drawCallback. `container: 'body'` keeps them out of the scrolling table box.
 const initTooltips = root => (root ?? document).querySelectorAll('[data-bs-toggle="tooltip"]')

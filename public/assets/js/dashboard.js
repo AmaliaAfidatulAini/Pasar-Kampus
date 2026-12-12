@@ -155,8 +155,14 @@
 
 	const renderActivity = rows => {
 		activityList.innerHTML = rows.length === 0
-			? '<p>Belum ada aktivitas untuk ditampilkan.</p>'
-			: rows.map(row => '<p><strong>' + esc(row.label) + '</strong>: ' + esc(row.detail) + ' <time>' + esc(formatDateTime(row.happened_at)) + '</time></p>').join('');
+			? '<tr><td class="dt-empty" colspan="5">Belum ada aktivitas untuk ditampilkan.</td></tr>'
+			: rows.map((row, index) => '<tr>'
+				+ '<td>' + (index + 1) + '</td>'
+				+ '<td><span class="badge ' + logTypeClasses[row.type] + '">' + esc(row.type) + '</span></td>'
+				+ '<td>' + esc(row.label) + '</td>'
+				+ '<td class="text-start">' + esc(row.detail) + '</td>'
+				+ '<td class="text-end">' + esc(formatDateTime(row.happened_at)) + '</td>'
+				+ '</tr>').join('');
 	};
 
 	const renderCategories = rows => {

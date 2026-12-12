@@ -32,14 +32,6 @@ Component::include('admin/header', [
 <script>
     const logTable = document.getElementById('admin-log-table');
     const queryUrl = logTable.dataset.queryUrl;
-    const logTypeClasses = {
-        product_added: 'text-bg-success',
-        purchase: 'text-bg-primary',
-        offer: 'text-bg-info',
-        invoice: 'text-bg-secondary',
-        report: 'text-bg-warning',
-        user: 'text-bg-dark'
-    };
 
     new DataTable(logTable, {
         processing: true,

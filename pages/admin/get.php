@@ -19,7 +19,7 @@ function overview(): array
     ], DB::query('SELECT campus, total FROM v_admin_campus_distribution', [], 'fetchAll'));
 
     $activity = DB::query(
-        'SELECT label, detail, happened_at FROM v_admin_activity
+        'SELECT type, label, detail, happened_at FROM v_admin_activity
          ORDER BY happened_at DESC NULLS LAST
          LIMIT 10',
         [],
