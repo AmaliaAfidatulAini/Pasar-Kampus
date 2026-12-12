@@ -17,8 +17,8 @@ Component::include('admin/header', [
                             <th class="dt-head-center" style="width: 70px;">No.</th>
                             <th class="dt-head-center" style="width: 150px;">Tipe</th>
                             <th class="dt-head-center">Aktivitas</th>
-                            <th class="dt-head-center">Detail</th>
-                            <th class="dt-head-center" style="width: 190px;">Waktu</th>
+                            <th class="dt-head-center" style="width: 50%;">Detail</th>
+                            <th class="dt-head-center text-end" style="width: 190px;">Waktu</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -52,7 +52,7 @@ Component::include('admin/header', [
             { data: 'type', render: value => `<span class="badge ${logTypeClasses[value] || 'text-bg-secondary'}">${esc(value || '-')}</span>` },
             { data: 'label', render: value => esc(value || '-') },
             { data: 'detail', className: 'text-start', render: value => esc(value || '-') },
-            { data: 'happened_at', render: value => esc(formatDateTime(value)) }
+            { data: 'happened_at', className: 'text-end', render: value => esc(formatDateTime(value)) }
         ],
         drawCallback: () => lucide.createIcons(),
         layout: { topStart: 'pageLength', topEnd: 'search', bottomStart: 'info', bottomEnd: { paging: { firstLast: false } } },
