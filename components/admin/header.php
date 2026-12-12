@@ -20,6 +20,7 @@ $navigation_links = [
     'barang' => ['Barang', '/admin/barang', 'package'],
     'tawaran' => ['Tawaran', '/admin/tawaran', 'handshake'],
     'report' => ['Laporan', '/admin/laporan', 'flag'],
+    'logs' => ['Logs', '/admin/logs', 'history'],
 ];
 ?>
 <!DOCTYPE html>

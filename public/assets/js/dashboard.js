@@ -156,7 +156,7 @@
 	const renderActivity = rows => {
 		activityList.innerHTML = rows.length === 0
 			? '<p>Belum ada aktivitas untuk ditampilkan.</p>'
-			: rows.map(row => '<p><strong>' + esc(row.label) + '</strong>: ' + esc(row.detail) + ' <time>' + esc(row.happened_at) + '</time></p>').join('');
+			: rows.map(row => '<p><strong>' + esc(row.label) + '</strong>: ' + esc(row.detail) + ' <time>' + esc(formatDateTime(row.happened_at)) + '</time></p>').join('');
 	};
 
 	const renderCategories = rows => {

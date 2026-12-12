@@ -101,7 +101,7 @@ Component::include('admin/header', [
                 <div class="card-body">
                     <div class="pb-3 mb-3 border-bottom">
                         <h2 class="h5 fw-bold mb-1">Aktivitas terbaru</h2>
-                        <p class="small text-body-secondary mb-0">Barang, pengajuan, dan laporan terbaru.</p>
+                        <p class="small text-body-secondary mb-0">Sepuluh aktivitas terbaru dari katalog, transaksi, dan akun.</p>
                     </div>
                     <div id="adminActivityList" class="admin-activity-list"></div>
                 </div>

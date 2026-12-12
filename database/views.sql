@@ -205,16 +205,39 @@ WHERE u.deleted_at IS FALSE AND u.role = 'user'
 GROUP BY prof.campus
 ORDER BY total DESC;
 
+-- One row per admin-visible event. Derived rather than append-only, so the log
+-- follows the live tables: a deleted product also removes its "new product" row.
 CREATE OR REPLACE VIEW v_admin_activity AS
-SELECT 'Barang ditambahkan'::text AS label, p.item_name AS detail, p.created_at AS happened_at
+SELECT 'product_added'::text AS type,
+    'Barang baru'::text AS label,
+    p.item_name AS detail,
+    p.created_at AS happened_at
 FROM products p
 UNION ALL
-SELECT 'Pengajuan transaksi', p.item_name, pu.created_at
+SELECT 'purchase', 'Pesanan baru', p.item_name, pu.created_at
 FROM purchase pu
 JOIN products p ON p.product_id = pu.product_id
 UNION ALL
-SELECT 'Laporan masuk', rp.report_type, rp.created_at
-FROM report_users rp;
+SELECT 'offer', 'Tawaran baru', p.item_name, o.created_at
+FROM offer o
+JOIN products p ON p.product_id = o.product_id
+UNION ALL
+SELECT 'invoice', 'Transaksi selesai', p.item_name, i.created_at
+FROM invoice i
+JOIN purchase pu ON pu.purchase_id = i.purchase_id
+JOIN products p ON p.product_id = pu.product_id
+UNION ALL
+SELECT 'report', 'Aduan baru', rp.report_type, rp.created_at
+FROM report_users rp
+UNION ALL
+SELECT 'user', 'Akun baru', COALESCE(prof.name, u.email), u.created_at
+FROM users u
+LEFT JOIN LATERAL (
+    SELECT name FROM user_profiles
+    WHERE user_id = u.user_id
+    ORDER BY profile_id DESC
+    LIMIT 1
+) prof ON TRUE;
 
 CREATE OR REPLACE VIEW v_categories AS
 SELECT categories_id AS id, category_name AS name

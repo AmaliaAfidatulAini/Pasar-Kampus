@@ -21,7 +21,7 @@ function overview(): array
     $activity = DB::query(
         'SELECT label, detail, happened_at FROM v_admin_activity
          ORDER BY happened_at DESC NULLS LAST
-         LIMIT 8',
+         LIMIT 10',
         [],
         'fetchAll'
     );

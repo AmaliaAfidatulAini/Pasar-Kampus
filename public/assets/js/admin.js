@@ -57,6 +57,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const showModal = id => bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
+// Postgres timestamps arrive as `Y-m-d H:i:s.ffffff`; JS cannot parse the
+// fractional part and the raw string is not printable.
+const formatDateTime = value => {
+    const text = String(value ?? '').trim();
+    if (text === '') return '-';
+    const date = new Date(text.replace(' ', 'T').replace(/\.\d+$/, ''));
+    if (Number.isNaN(date.getTime())) return '-';
+    const pad = number => String(number).padStart(2, '0');
+    return `${date.getDate()}-${date.getMonth() + 1}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 // Table cells are re-rendered on every draw, so tooltips are (re)initialised from
 // the drawCallback. `container: 'body'` keeps them out of the scrolling table box.
 const initTooltips = root => (root ?? document).querySelectorAll('[data-bs-toggle="tooltip"]')
