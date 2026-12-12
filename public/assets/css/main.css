@@ -936,3 +936,53 @@ img {
 	right: .45rem;
 	box-shadow: 0 0 0 2px var(--pk-navy);
 }
+
+/* 16. Back to top — one icon button pinned bottom-right, revealed by main.js
+   once the page has scrolled past one viewport (data-pk-to-top). Fixed so it
+   stays reachable mid-page, on the lg shadow because it floats over content.
+   Hidden until then, which also keeps it out of the tab order.
+   Primary fill, matching the navbar and .btn-primary. The 2px white ring is
+   what keeps the circle legible where it floats over the navy footer; on white
+   content it is invisible and the navy/white contrast already separates it. */
+.pk-to-top {
+	position: fixed;
+	right: 1.25rem;
+	bottom: 1.25rem;
+	z-index: 1030;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--pk-navy);
+	color: #FFFFFF;
+	box-shadow: 0 0 0 2px #FFFFFF, var(--pk-shadow-lg);
+	cursor: pointer;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(100%);
+	transition: opacity .25s ease, transform .25s ease, visibility 0s .25s, background-color .15s ease;
+}
+.pk-to-top.is-visible {
+	visibility: visible;
+	opacity: 1;
+	transform: translateY(0);
+	transition-delay: 0s;
+}
+.pk-to-top:hover {
+	background: var(--pk-navy-dark);
+}
+/* Dual ring: the white gap carries focus on the navy footer, the ink ring on
+   white content, so the indicator holds over either surface. */
+.pk-to-top:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 5px var(--pk-ink), var(--pk-shadow-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.pk-to-top {
+		transition: none;
+	}
+}

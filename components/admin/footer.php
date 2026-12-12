@@ -11,6 +11,8 @@ $scripts = $scripts ?? "";
     <script src="<?= asset('js/lib/lucide.min.js') ?>"></script>
     <script src="<?= asset('js/lib/dataTables.min.js') ?>"></script>
     <script src="<?= asset('js/lib/sweetalert2.min.js') ?>"></script>
+    <script src="<?= asset('js/lib/popper.min.js') ?>"></script>
+    <script src="<?= asset('js/lib/bootstrap.min.js') ?>"></script>
     <script src="<?= asset('/js/admin.js') ?>"></script>
     <?= $scripts ?>
 </body>

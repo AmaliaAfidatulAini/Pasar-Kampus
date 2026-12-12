@@ -8,98 +8,63 @@ Component::include('admin/header', [
 ]);
 ?>
 <section id="view-barang" class="admin-view-panel active">
-    <div class="admin-table-card">
-        <div class="admin-table-responsive">
-            <table class="admin-table" id="admin-product-table" data-query-url="<?= esc(route('/admin/barang/get')) ?>">
-                <thead>
-                    <tr>
-                        <th class="barang-table-index-heading">No</th>
-                        <th>Nama Barang</th>
-                        <th>Penjual</th>
-                        <th>Kategori</th>
-                        <th>Status</th>
-                        <th class="barang-table-actions-heading">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+    <div class="card rounded-3">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0" id="admin-product-table" data-query-url="<?= esc(route('/admin/barang/get')) ?>">
+                    <thead>
+                        <tr>
+                            <th class="dt-head-center">No</th>
+                            <th class="dt-head-center">Nama Barang</th>
+                            <th class="dt-head-center">Penjual</th>
+                            <th class="dt-head-center">Kategori</th>
+                            <th class="dt-head-center">Status</th>
+                            <th class="dt-head-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </section>
 
-<div id="modalEditBarang" class="admin-modal-backdrop">
-    <div class="admin-modal-card">
-        <div class="admin-modal-header">
-            <h2 class="admin-modal-title">EDIT STATUS BARANG</h2>
-            <button type="button" class="admin-modal-close" onclick="closeModal('modalEditBarang')" aria-label="Tutup">&times;</button>
-        </div>
-        <form method="post" action="<?= esc(route('/admin/barang/post')) ?>">
-            <input type="hidden" name="target" value="update">
-            <input type="hidden" id="editBarangId" name="id">
-            <div class="admin-modal-body">
-                <div class="admin-form-group">
-                    <span class="admin-form-label">Tindakan Admin / Status Barang</span>
-                    <div class="admin-radio-group">
-                        <label class="admin-radio-label"><input type="radio" name="status" value="Tersedia" required><span><strong>Tersedia</strong> - Barang tayang aktif di katalog publik</span></label>
-                        <label class="admin-radio-label"><input type="radio" name="status" value="Proses" required><span><strong>Proses</strong> - Sedang dalam proses transaksi COD</span></label>
-                        <label class="admin-radio-label"><input type="radio" name="status" value="Terjual" required><span><strong>Terjual</strong> - Barang sudah laku / selesai transaksi</span></label>
-                        <label class="admin-radio-label"><input type="radio" name="status" value="Ditolak" required><span><strong>Ditolak</strong> - Take-down barang (foto tidak layak / melanggar)</span></label>
-                        <label class="admin-radio-label"><input type="radio" name="status" value="Dihapus" required><span><strong>Dihapus</strong> - Hapus barang dari peredaran</span></label>
+<div class="modal fade" id="modalDetailBarang" tabindex="-1" aria-labelledby="detailBarangTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content rounded-3">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="detailBarangTitle">Detail Barang</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card bg-body-tertiary border-0">
+                    <div class="card-body">
+                        <p class="fw-semibold mb-2">Informasi Barang</p>
+                        <dl class="row small mb-0">
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">ID Barang:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangId"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Nama Barang:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangNama"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Penjual:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangPenjual"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Deskripsi:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangDescription"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Harga:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangPrice"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Harga Asli:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangOriginalPrice"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Metode Pengiriman:</dt>
+                            <dd class="col-8 mb-2" id="detailBarangDeliveryMethod"></dd>
+                            <dt class="col-4 fw-normal text-body-secondary mb-2">Status Barang:</dt>
+                            <dd class="col-8 mb-2"><span id="detailBarangStatus"></span></dd>
+                        </dl>
                     </div>
                 </div>
-                <div class="admin-form-group">
-                    <label class="admin-form-label" for="editBarangAlasan">Alasan Hapus</label>
-                    <textarea id="editBarangAlasan" name="moderation_note" class="admin-form-textarea" placeholder="Contoh: Barang terindikasi tidak sesuai dengan foto / palsu"></textarea>
-                </div>
+                <div class="alert alert-info small mb-0 mt-3">Catatan Sistem: Hak akses Admin dibatasi. Admin hanya dapat memantau status transaksi tanpa bisa mengubah keputusan ACC/Tolak penjual.</div>
             </div>
-            <div class="admin-modal-footer">
-                <button type="button" class="btn-admin-secondary" onclick="closeModal('modalEditBarang')">Batal</button>
-                <button type="submit" class="btn-admin-primary">Simpan Perubahan</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
             </div>
-        </form>
-    </div>
-</div>
-
-<div id="modalDetailBarang" class="admin-modal-backdrop">
-    <div class="admin-modal-card barang-detail-modal">
-        <div class="admin-modal-header">
-            <h2 class="admin-modal-title">DETAIL BARANG &amp; RIWAYAT PENGAJUAN</h2>
-            <button type="button" class="admin-modal-close" onclick="closeModal('modalDetailBarang')" aria-label="Tutup">&times;</button>
-        </div>
-        <div class="admin-modal-body">
-            <div class="admin-info-box">
-                <div class="admin-info-box-title">Informasi Barang</div>
-                <div class="admin-info-row"><span class="admin-info-label">ID Barang:</span><span id="detailBarangId" class="admin-info-value"></span></div>
-                <div class="admin-info-row"><span class="admin-info-label">Nama Barang:</span><span id="detailBarangNama" class="admin-info-value"></span></div>
-                <div class="admin-info-row"><span class="admin-info-label">Penjual:</span><span id="detailBarangPenjual" class="admin-info-value"></span></div>
-                <div class="admin-info-row admin-info-row-stacked"><span class="admin-info-label">Deskripsi:</span><div id="detailBarangDescription" class="admin-info-value barang-detail-description"></div></div>
-                <div class="admin-info-row"><span class="admin-info-label">Harga:</span><span id="detailBarangPrice" class="admin-info-value"></span></div>
-                <div class="admin-info-row"><span class="admin-info-label">Harga Asli:</span><span id="detailBarangOriginalPrice" class="admin-info-value"></span></div>
-                <div class="admin-info-row"><span class="admin-info-label">Metode Pengiriman:</span><span id="detailBarangDeliveryMethod" class="admin-info-value"></span></div>
-                <div class="admin-info-row"><span class="admin-info-label">Status Barang:</span><span id="detailBarangStatus" class="admin-info-value"></span></div>
-            </div>
-            <div class="barang-request-section">
-                <div class="barang-request-title">Daftar Pengajuan Masuk (Read-Only)</div>
-                <table class="admin-subtable">
-                    <thead>
-                        <tr>
-                            <th>Pembeli</th>
-                            <th>Kampus</th>
-                            <th>Waktu Pengajuan</th>
-                            <th>Status Pengajuan</th>
-                        </tr>
-                    </thead>
-                    <tbody id="detailBarangPengajuanBody">
-                        <tr>
-                            <td colspan="4">Pilih detail barang untuk melihat pengajuan.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="admin-system-notice">Catatan Sistem: Hak akses Admin dibatasi. Admin hanya dapat memantau status transaksi tanpa bisa mengubah keputusan ACC/Tolak penjual.</div>
-        </div>
-        <div class="admin-modal-footer">
-            <button type="button" class="btn-admin-primary" onclick="closeModal('modalDetailBarang')">Tutup Detail</button>
         </div>
     </div>
 </div>
@@ -108,15 +73,12 @@ Component::include('admin/header', [
 <script>
     const productTable = document.getElementById('admin-product-table');
     const queryUrl = productTable.dataset.queryUrl;
-
-    function openEditBarang(product) {
-        document.getElementById('editBarangId').value = product.id;
-        document.querySelectorAll('#modalEditBarang input[name="status"]').forEach(input => {
-            input.checked = input.value === product.status;
-        });
-        document.getElementById('editBarangAlasan').value = product.note || '';
-        openModal('modalEditBarang');
-    }
+    const lifecycleBadge = {
+        'Dijual': 'text-bg-success',
+        'Pemesanan': 'text-bg-info',
+        'Pengambilan': 'text-bg-warning',
+        'Terjual': 'text-bg-secondary'
+    };
 
     function openDetailBarang(product) {
         document.getElementById('detailBarangId').textContent = product.id || '-';
@@ -127,33 +89,15 @@ Component::include('admin/header', [
         document.getElementById('detailBarangOriginalPrice').textContent = product.original_price == null ? '-' : `Rp ${Number(product.original_price).toLocaleString('id-ID')}`;
         document.getElementById('detailBarangDeliveryMethod').textContent = product.delivery_method || '-';
         const status = document.getElementById('detailBarangStatus');
-        status.textContent = product.status || '-';
-        let badgeClass = 'admin-badge-neutral';
-        if (product.status === 'Tersedia') badgeClass = 'admin-badge-success';
-        else if (product.status === 'Proses') badgeClass = 'admin-badge-info';
-        else if (product.status === 'Terjual') badgeClass = 'admin-badge-neutral';
-        else if (product.status === 'Ditolak' || product.status === 'Dihapus') badgeClass = 'admin-badge-danger';
-        status.className = `admin-badge ${badgeClass}`;
-        const body = document.getElementById('detailBarangPengajuanBody');
-        body.replaceChildren();
-        const requests = Array.isArray(product.requests) ? product.requests : [];
-        if (!requests.length) {
-            const row = body.insertRow();
-            row.insertCell().colSpan = 4;
-            row.cells[0].textContent = 'Belum ada pengajuan untuk barang ini.';
-        } else {
-            requests.forEach(request => {
-                const row = body.insertRow();
-                [request.pembeli, request.kampus, request.waktu, request.status].forEach(value => row.insertCell().textContent = value || '');
-            });
-        }
-        openModal('modalDetailBarang');
+        status.textContent = product.lifecycle_label || '-';
+        status.className = `badge ${lifecycleBadge[product.lifecycle_label] ?? 'text-bg-danger'}`;
+        showModal('modalDetailBarang');
     }
 
     async function loadProduct(button, callback) {
         button.disabled = true;
         try {
-            const response = await fetch(`${queryUrl}?${new URLSearchParams({ query: 'edit-product', id: button.dataset.id })}`, {
+            const response = await fetch(`${queryUrl}?${new URLSearchParams({ query: 'detail', id: button.dataset.id })}`, {
                 headers: { Accept: 'application/json' }
             });
             const product = await response.json();
@@ -169,6 +113,7 @@ Component::include('admin/header', [
     new DataTable(productTable, {
         processing: true,
         serverSide: true,
+        columnDefs: [{ targets: '_all', className: 'dt-center' }],
         ajax: queryUrl + '?query=table',
         columns: [
             {
@@ -177,39 +122,39 @@ Component::include('admin/header', [
                 searchable: false,
                 render: (_data, _type, _row, meta) => Number(meta.settings?._iDisplayStart ?? 0) + Number(meta.row ?? 0) + 1
             },
-            { data: 'nama', render: value => esc(value || '-') },
+            { data: 'nama', className: 'text-start', render: value => esc(value || '-') },
             { data: 'penjual', render: value => esc(value || '-') },
             { data: 'kategori', render: value => esc(value || '-') },
             {
-                data: 'status',
-                render: value => {
-                    let badgeClass = 'admin-badge-neutral';
-                    if (value === 'Tersedia') badgeClass = 'admin-badge-success';
-                    else if (value === 'Proses') badgeClass = 'admin-badge-info';
-                    else if (value === 'Terjual') badgeClass = 'admin-badge-neutral';
-                    else if (value === 'Ditolak' || value === 'Dihapus') badgeClass = 'admin-badge-danger';
-                    return `<span class="admin-badge ${badgeClass}">${esc(value || '-')}</span>`;
-                }
+                data: 'lifecycle_label',
+                render: value => `<span class="badge ${lifecycleBadge[value] ?? 'text-bg-danger'}">${esc(value || '-')}</span>`
             },
             {
                 data: null,
                 orderable: false,
                 searchable: false,
-                render: (_data, _type, row) => `<div class="admin-action-group"><button type="button" class="btn-action btn-action-edit product-edit-button" data-id="${Number(row.id)}"><i data-lucide="pencil" aria-hidden="true"></i>Edit</button><button type="button" class="btn-action btn-action-detail product-detail-button" data-id="${Number(row.id)}"><i data-lucide="eye" aria-hidden="true"></i>Detail</button></div>`
+                render: (_data, _type, row) => `<div class="d-inline-flex gap-2"><button type="button" class="btn btn-sm btn-secondary rounded-3" data-action="detail" data-id="${Number(row.id)}" data-bs-toggle="tooltip" data-bs-title="Detail" aria-label="Detail"><i data-lucide="eye" aria-hidden="true"></i></button><form method="post" action="<?= esc(route('/admin/barang/post')) ?>" class="d-inline" data-delete-form><input type="hidden" name="target" value="delete"><input type="hidden" name="id" value="${Number(row.id)}"><button type="submit" class="btn btn-sm btn-danger rounded-3" data-bs-toggle="tooltip" data-bs-title="Hapus" aria-label="Hapus"><i data-lucide="trash-2" aria-hidden="true"></i></button></form></div>`
             }
         ],
-        drawCallback: () => lucide.createIcons(),
+        drawCallback: () => {
+            lucide.createIcons();
+            initTooltips();
+            document.querySelectorAll('[data-delete-form]').forEach(form => {
+                if (form.dataset.confirmBound) return;
+                form.dataset.confirmBound = 'true';
+                form.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const result = await Swal.fire({ title: 'Hapus barang?', text: 'Barang akan dihapus dari katalog.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus', cancelButtonText: 'Batal' });
+                    if (result.isConfirmed) form.submit();
+                });
+            });
+        },
         layout: { topStart: 'pageLength', topEnd: 'search', bottomStart: 'info', bottomEnd: { paging: { firstLast: false } } },
         language: { emptyTable: 'Belum ada barang di katalog.', processing: 'Memuat barang…' }
     });
 
     productTable.addEventListener('click', event => {
-        const editButton = event.target.closest('.product-edit-button[data-id]');
-        if (editButton) {
-            loadProduct(editButton, openEditBarang);
-            return;
-        }
-        const detailButton = event.target.closest('.product-detail-button[data-id]');
+        const detailButton = event.target.closest('[data-action="detail"][data-id]');
         if (detailButton) loadProduct(detailButton, openDetailBarang);
     });
 </script>

@@ -89,3 +89,19 @@ document.addEventListener('click', (event) => {
 	input.focus();
 	clearBtn.classList.add('d-none');
 });
+
+/* Back to top: user/footer.php renders the button hidden in CSS; reveal it
+   once the page is scrolled past one viewport, matching the CSS threshold. */
+const topButton = document.querySelector('[data-pk-to-top]');
+if (topButton) {
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const syncTopButton = () => {
+		topButton.classList.toggle('is-visible', window.scrollY > window.innerHeight);
+	};
+	window.addEventListener('scroll', syncTopButton, { passive: true });
+	window.addEventListener('resize', syncTopButton);
+	syncTopButton();
+	topButton.addEventListener('click', () => {
+		window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+	});
+}

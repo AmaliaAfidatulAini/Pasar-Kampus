@@ -58,6 +58,8 @@ $script = $script ?? "";
         </div>
     </footer>
 
+    <?php Component::include('common/back-to-top'); ?>
+
     <script src="<?= asset('js/lib/popper.min.js') ?>"></script>
     <script src="<?= asset('js/lib/bootstrap.min.js') ?>"></script>
     <script src="<?= asset('js/lib/lucide.min.js') ?>"></script>

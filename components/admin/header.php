@@ -18,7 +18,7 @@ $navigation_links = [
     'kampus' => ['Kampus', '/admin/kampus', 'graduation-cap'],
     'tags' => ['Tags', '/admin/tag', 'hash'],
     'barang' => ['Barang', '/admin/barang', 'package'],
-    'pengajuan' => ['Pengajuan', '/admin/pengajuan', 'clipboard-list'],
+    'tawaran' => ['Tawaran', '/admin/tawaran', 'handshake'],
     'report' => ['Laporan', '/admin/laporan', 'flag'],
 ];
 ?>

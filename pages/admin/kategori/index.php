@@ -3,7 +3,7 @@ Session::role_include('admin');
 ?>
 
 <?php Component::flush(); ?>
-    <button type="button" class="btn-admin-primary admin-user-add" onclick="openAddKategoriModal()">
+    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" onclick="openAddKategoriModal()">
         <i data-lucide="plus" aria-hidden="true"></i>Tambah Data
     </button>
 <?php $actionBtn = Component::endFlush(); ?>
@@ -18,43 +18,47 @@ Component::include('admin/header', [
 ?>
 
 <section id="view-kategori" class="admin-view-panel active">
-    <div class="admin-table-card">
-        <div class="admin-table-responsive">
-            <table class="admin-table" id="admin-category-table" data-query-url="<?= esc(route('/admin/kategori/get')) ?>">
-                <thead>
-                    <tr>
-                        <th style="width: 70px;">No.</th>
-                        <th>Nama</th>
-                        <th>Jumlah</th>
-                        <th style="width: 170px; text-align: center;">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+    <div class="card rounded-3">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0" id="admin-category-table" data-query-url="<?= esc(route('/admin/kategori/get')) ?>">
+                    <thead>
+                        <tr>
+                            <th class="dt-head-center" style="width: 70px;">No.</th>
+                            <th class="dt-head-center">Nama</th>
+                            <th class="dt-head-center">Jumlah</th>
+                            <th class="dt-head-center" style="width: 170px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </section>
 
-<div id="modalKategori" class="admin-modal-backdrop">
-    <div class="admin-modal-card">
-        <div class="admin-modal-header">
-            <h2 id="kategoriModalTitle" class="admin-modal-title">TAMBAH KATEGORI</h2>
-            <button type="button" class="admin-modal-close" onclick="closeModal('modalKategori')" aria-label="Tutup">&times;</button>
-        </div>
-        <form id="kategoriForm" method="post" action="<?= esc(route('/admin/kategori/post')) ?>">
-            <input type="hidden" name="target" value="create">
-            <input type="hidden" name="id" value="">
-            <div class="admin-modal-body">
-                <div class="admin-form-group">
-                    <label class="admin-form-label" for="kategoriNama">Nama Kategori <span class="req">*</span></label>
-                    <input type="text" name="nama" id="kategoriNama" required class="admin-form-input" placeholder="Buku">
+<div class="modal fade" id="modalKategori" tabindex="-1" aria-labelledby="kategoriModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-3">
+            <div class="modal-header">
+                <h2 id="kategoriModalTitle" class="modal-title h5 fw-bold">Tambah Kategori</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="kategoriForm" method="post" action="<?= esc(route('/admin/kategori/post')) ?>">
+                <div class="modal-body">
+                    <input type="hidden" name="target" value="create">
+                    <input type="hidden" name="id" value="">
+                    <div class="mb-3">
+                        <label class="form-label" for="kategoriNama">Nama Kategori <span class="text-danger">*</span></label>
+                        <input type="text" name="nama" id="kategoriNama" required class="form-control" placeholder="Buku">
+                    </div>
                 </div>
-            </div>
-            <div class="admin-modal-footer">
-                <button type="button" class="btn-admin-secondary" onclick="closeModal('modalKategori')">Batal</button>
-                <button type="submit" class="btn-admin-primary" id="kategoriSaveButton">Simpan</button>
-            </div>
-        </form>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="kategoriSaveButton">Simpan</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -68,7 +72,7 @@ Component::include('admin/header', [
         form.elements.target.value = 'create';
         document.getElementById('kategoriModalTitle').textContent = 'TAMBAH KATEGORI';
         document.getElementById('kategoriSaveButton').textContent = 'Tambah';
-        openModal('modalKategori');
+        showModal('modalKategori');
     }
 
     function openEditKategoriModal(category) {
@@ -79,7 +83,7 @@ Component::include('admin/header', [
         form.elements.nama.value = category.nama;
         document.getElementById('kategoriModalTitle').textContent = 'EDIT KATEGORI';
         document.getElementById('kategoriSaveButton').textContent = 'Simpan';
-        openModal('modalKategori');
+        showModal('modalKategori');
     }
 
     const categoryTable = document.getElementById('admin-category-table');
@@ -87,16 +91,18 @@ Component::include('admin/header', [
     new DataTable(categoryTable, {
         processing: true,
         serverSide: true,
+        columnDefs: [{ targets: '_all', className: 'dt-center' }],
         ajax: queryUrl + '?query=table',
         columns: [
             { data: null, orderable: false, searchable: false, render: (_data, _type, _row, meta) => Number(meta.settings?._iDisplayStart ?? 0) + Number(meta.row ?? 0) + 1 },
-            { data: 'nama', render: value => esc(value) },
+            { data: 'nama', className: 'text-start', render: value => esc(value) },
             { data: 'jmlBarang', render: value => esc(value) },
-            { data: null, orderable: false, searchable: false, render: (_data, _type, row) => `<div class="admin-action-group"><button type="button" class="btn-action btn-action-edit" data-id="${Number(row.id)}"><i data-lucide="pencil" aria-hidden="true"></i>Edit</button><form method="post" action="<?= esc(route('/admin/kategori/post')) ?>" class="category-delete-form" style="display:inline"><input type="hidden" name="target" value="delete"><input type="hidden" name="id" value="${Number(row.id)}"><button type="submit" class="btn-action btn-action-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Hapus</button></form></div>` }
+            { data: null, orderable: false, searchable: false, render: (_data, _type, row) => `<div class="d-inline-flex gap-2"><button type="button" class="btn btn-sm btn-primary rounded-3" data-action="edit" data-id="${Number(row.id)}" data-bs-toggle="tooltip" data-bs-title="Edit" aria-label="Edit"><i data-lucide="pencil" aria-hidden="true"></i></button><form method="post" action="<?= esc(route('/admin/kategori/post')) ?>" class="d-inline" data-delete-form><input type="hidden" name="target" value="delete"><input type="hidden" name="id" value="${Number(row.id)}"><button type="submit" class="btn btn-sm btn-danger rounded-3" data-bs-toggle="tooltip" data-bs-title="Hapus" aria-label="Hapus"><i data-lucide="trash-2" aria-hidden="true"></i></button></form></div>` }
         ],
         drawCallback: () => {
             lucide.createIcons();
-            document.querySelectorAll('.category-delete-form').forEach(form => {
+            initTooltips();
+            document.querySelectorAll('[data-delete-form]').forEach(form => {
                 if (form.dataset.confirmBound) return;
                 form.dataset.confirmBound = 'true';
                 form.addEventListener('submit', async event => {
@@ -111,7 +117,7 @@ Component::include('admin/header', [
     });
 
     categoryTable.addEventListener('click', async event => {
-        const button = event.target.closest('.btn-action-edit[data-id]');
+        const button = event.target.closest('[data-action="edit"][data-id]');
         if (!button) return;
         button.disabled = true;
         try {

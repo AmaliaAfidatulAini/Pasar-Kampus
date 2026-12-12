@@ -5,7 +5,7 @@
 DROP VIEW IF EXISTS v_product_display, v_owner_products, v_owner_product_stats,
     v_product_lifecycle, v_admin_stats, v_admin_campus_distribution,
     v_admin_activity, v_categories, v_campuses, v_user_header, v_offer_inbox,
-    v_purchase_history, v_user_notifications CASCADE;
+    v_purchase_history, v_user_notifications, v_admin_offers CASCADE;
 
 -- One row per product with the derived selling lifecycle.
 CREATE OR REPLACE VIEW v_product_lifecycle AS
@@ -410,3 +410,30 @@ SELECT
         WHERE p.buyer_id = u.user_id AND p.status IN ('appointment', 'pickup')
     ) AS has_buyer_order
 FROM users u;
+
+-- Admin Tawaran monitor: one row per offer with both parties and a state key.
+CREATE OR REPLACE VIEW v_admin_offers AS
+SELECT
+    o.offer_id AS id,
+    o.product_id,
+    p.item_name AS product_title,
+    p.price AS asking_price,
+    o.bargain_price AS offer_price,
+    COALESCE(buyer.name, 'Pembeli Kampus') AS buyer_name,
+    COALESCE(seller.name, 'Penjual Kampus') AS seller_name,
+    CASE
+        WHEN o.status = 'CLOSED' THEN 'ditutup'
+        WHEN o.stage = 2 THEN 'balik'
+        ELSE 'menunggu'
+    END AS state,
+    o.created_at
+FROM offer o
+JOIN products p ON p.product_id = o.product_id
+LEFT JOIN LATERAL (
+    SELECT name FROM user_profiles
+    WHERE user_id = o.user_id ORDER BY profile_id DESC LIMIT 1
+) buyer ON TRUE
+LEFT JOIN LATERAL (
+    SELECT name FROM user_profiles
+    WHERE user_id = p.user_id ORDER BY profile_id DESC LIMIT 1
+) seller ON TRUE;

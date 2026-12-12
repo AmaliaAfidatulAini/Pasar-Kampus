@@ -43,15 +43,6 @@ if ($isLoggedIn) {
     }
 }
 
-$viewerInvoiceId = 0;
-if ($state === 'purchase' && $product['lifecycle'] === 'Done') {
-    $invoiceRow = DB::fetch(DB::query(
-        'SELECT invoice_id FROM v_purchase_history WHERE purchase_id = ?',
-        [$viewerPurchaseId]
-    ));
-    $viewerInvoiceId = is_array($invoiceRow) ? (int) $invoiceRow['invoice_id'] : 0;
-}
-
 $wa = preg_replace('/\D/', '', (string) $product['seller_phone']);
 $wa = str_starts_with($wa, '0') ? '62' . substr($wa, 1) : $wa;
 
@@ -215,43 +206,17 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
                             </div>
                         </div>
                     <?php elseif ($state === 'purchase'): ?>
-                        <?php if ($product['lifecycle'] === 'Done'): ?>
-                            <div class="alert alert-warning small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
-                                <i data-lucide="alert-octagon" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
-                                <span>Barang ini sudah terjual</span>
+                        <div class="alert alert-info small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
+                            <i data-lucide="circle-check-big" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
+                            <span>Status barang: <strong><?= esc((string) $product['lifecycle_label']) ?></strong></span>
+                        </div>
+                        <div class="row g-2 mt-3">
+                            <div class="col-12 d-grid">
+                                <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="https://wa.me/<?= esc($wa) ?>?text=<?= esc(rawurlencode('Halo, saya sudah mengajukan pembelian untuk ' . (string) $product['title'] . ' di PasarKampus.')) ?>" target="_blank" rel="noopener">
+                                    <i data-lucide="message-circle" class="pk-icon" aria-hidden="true"></i><span>Kontak Penjual</span>
+                                </a>
                             </div>
-                            <div class="row g-2 mt-3">
-                                <div class="col-12 d-grid">
-                                    <a class="btn btn-lg btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/invoice?id=' . $viewerInvoiceId)) ?>">
-                                        <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Lihat Invoice</span>
-                                    </a>
-                                </div>
-                            </div>
-                        <?php else: ?>
-                            <?php if ($product['lifecycle'] === 'Pickup'): ?>
-                                <div class="alert alert-info small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
-                                    <i data-lucide="info" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
-                                    <span>Pembelian telah dikonfirmasi! pergi ke detail pembelian untuk melihat lokasi pickup.</span>
-                                </div>
-                            <?php else: ?>
-                                <div class="alert alert-success small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
-                                    <i data-lucide="circle-check-big" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>
-                                    <span>Pembelian diajukan <strong><?= esc(format_rupiah((int) ($viewer['purchase_amount'] ?? 0))) ?></strong> &middot; menunggu konfirmasi penjual.</span>
-                                </div>
-                            <?php endif; ?>
-                            <div class="row g-2 mt-3">
-                                <div class="col-12 col-sm-6 d-grid">
-                                    <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="https://wa.me/<?= esc($wa) ?>?text=<?= esc(rawurlencode('Halo, saya sudah mengajukan pembelian untuk ' . (string) $product['title'] . ' di PasarKampus.')) ?>" target="_blank" rel="noopener">
-                                        <i data-lucide="message-circle" class="pk-icon" aria-hidden="true"></i><span>Kontak Penjual</span>
-                                    </a>
-                                </div>
-                                <div class="col-12 col-sm-6 d-grid">
-                                    <a class="btn btn-lg btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/pesanan/detail?id=' . $viewerPurchaseId)) ?>">
-                                        <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Detail Pembelian</span>
-                                    </a>
-                                </div>
-                            </div>
-                        <?php endif; ?>
+                        </div>
                     <?php elseif ($state === 'final'): ?>
                         <div class="alert alert-warning small d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3" role="status">
                             <i data-lucide="undo-2" class="pk-icon--sm flex-shrink-0" aria-hidden="true"></i>

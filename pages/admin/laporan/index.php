@@ -11,69 +11,81 @@ Component::include('admin/header', [
 ?>
 
 <section id="view-report" class="admin-view-panel active">
-    <div class="admin-table-card">
-        <div class="admin-table-responsive">
-            <table class="admin-table" id="admin-report-table" data-query-url="<?= esc(route('/admin/laporan/get')) ?>">
-                <thead>
-                    <tr>
-                        <th class="report-table-index-heading">No</th>
-                        <th>Pelapor</th>
-                        <th>Terlapor</th>
-                        <th>Alasan Aduan</th>
-                        <th>Bukti Foto</th>
-                        <th>Status</th>
-                        <th>Tanggal</th>
-                        <th class="report-table-actions-heading">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+    <div class="card rounded-3">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0" id="admin-report-table" data-query-url="<?= esc(route('/admin/laporan/get')) ?>">
+                    <thead>
+                        <tr>
+                            <th class="dt-head-center">No</th>
+                            <th class="dt-head-center">Pelapor</th>
+                            <th class="dt-head-center">Terlapor</th>
+                            <th class="dt-head-center">Alasan Aduan</th>
+                            <th class="dt-head-center">Bukti Foto</th>
+                            <th class="dt-head-center">Status</th>
+                            <th class="dt-head-center">Tanggal</th>
+                            <th class="dt-head-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </section>
 
-<div id="modalTinjauReport" class="admin-modal-backdrop">
-    <div class="admin-modal-card report-modal-card">
-        <div class="admin-modal-header">
-            <h2 class="admin-modal-title">TINJAU LAPORAN ADUAN</h2>
-            <button type="button" class="admin-modal-close" onclick="closeModal('modalTinjauReport')" aria-label="Tutup">&times;</button>
+<div class="modal fade" id="modalTinjauReport" tabindex="-1" aria-labelledby="tinjauModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-3">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="tinjauModalTitle">TINJAU LAPORAN ADUAN</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="tinjauReportForm" method="post" action="<?= esc(route('/admin/laporan/post')) ?>">
+                <div class="modal-body">
+                    <input type="hidden" name="target" value="resolve">
+                    <input type="hidden" id="tinjauReportId" name="id">
+                    <div class="card bg-body-tertiary border-0 mb-3">
+                        <div class="card-body">
+                            <p class="fw-semibold mb-2" id="tinjauHeaderBadge">Detail Laporan</p>
+                            <dl class="row small mb-0">
+                                <dt class="col-4 fw-normal text-body-secondary mb-2">Pelapor:</dt>
+                                <dd class="col-8 mb-2" id="tinjauPelapor"></dd>
+                                <dt class="col-4 fw-normal text-body-secondary mb-2">Terlapor:</dt>
+                                <dd class="col-8 mb-2" id="tinjauTerlapor"></dd>
+                                <dt class="col-4 fw-normal text-body-secondary mb-2">Alasan Aduan:</dt>
+                                <dd class="col-8 mb-2" id="tinjauAlasan"></dd>
+                                <dt class="col-4 fw-normal text-body-secondary mb-2">Deskripsi Pengaduan:</dt>
+                                <dd class="col-8 mb-2" id="tinjauDeskripsi"></dd>
+                            </dl>
+                        </div>
+                    </div>
+                    <div class="mb-3"><span class="form-label">Bukti Foto Pengaduan</span>
+                        <div id="tinjauEvidenceGallery" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="mb-3"><span class="form-label">Tindakan Admin</span>
+                        <div class="d-flex flex-column gap-2">
+                            <div class="form-check">
+                                <input type="radio" class="form-check-input" name="decision" value="Abaikan" id="decisionAbaikan" required>
+                                <label class="form-check-label" for="decisionAbaikan"><strong>Abaikan Laporan</strong> <br>Laporan Tidak Valid / Salah Paham</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="radio" class="form-check-input" name="decision" value="Suspend" id="decisionSuspend" required>
+                                <label class="form-check-label" for="decisionSuspend"><strong>Suspend Akun Terlapor</strong><br> Sanksi Sementara &amp; Peringatan</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="radio" class="form-check-input" name="decision" value="Banned" id="decisionBanned" required>
+                                <label class="form-check-label" for="decisionBanned"><strong>Banned Permanen Akun Terlapor</strong><br> Sanksi Berat Penipuan</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Save</button>
+                </div>
+            </form>
         </div>
-        <form id="tinjauReportForm" method="post" action="<?= esc(route('/admin/laporan/post')) ?>">
-            <input type="hidden" name="target" value="resolve">
-            <input type="hidden" id="tinjauReportId" name="id">
-            <div class="admin-modal-body">
-                <div class="admin-info-box">
-                    <div id="tinjauHeaderBadge" class="admin-info-box-title">Detail Laporan</div>
-                    <div class="admin-info-row"><span class="admin-info-label">Pelapor:</span><span id="tinjauPelapor" class="admin-info-value"></span></div>
-                    <div class="admin-info-row"><span class="admin-info-label">Terlapor:</span><span id="tinjauTerlapor" class="admin-info-value"></span></div>
-                    <div class="admin-info-row"><span class="admin-info-label">Alasan Aduan:</span><span id="tinjauAlasan" class="admin-info-value"></span></div>
-                    <div class="admin-info-row report-description-row">
-                        <span class="admin-info-label">Deskripsi Pengaduan:</span>
-                        <span id="tinjauDeskripsi" class="report-description"></span>
-                    </div>
-                </div>
-                <div class="admin-form-group"><span class="admin-form-label">Bukti Foto Pengaduan</span>
-                    <div id="tinjauEvidenceGallery" class="admin-evidence-gallery"></div>
-                </div>
-                <div class="admin-form-group report-decision-group"><span class="admin-form-label">Tindakan Admin</span>
-                    <div class="admin-radio-group">
-                        <label class="admin-radio-label"><input type="radio" name="decision" value="Abaikan" required>
-                            <span><strong>Abaikan Laporan</strong> <br>Laporan Tidak Valid / Salah Paham</span>
-                        </label>
-                        <label class="admin-radio-label"><input type="radio" name="decision" value="Suspend" required>
-                            <span><strong>Suspend Akun Terlapor</strong><br> Sanksi Sementara &amp; Peringatan</span>
-                        </label>
-                        <label class="admin-radio-label"><input type="radio" name="decision" value="Banned" required>
-                            <span><strong>Banned Permanen Akun Terlapor</strong><br> Sanksi Berat Penipuan</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-            <div class="admin-modal-footer">
-                <button type="button" class="btn-admin-secondary" onclick="closeModal('modalTinjauReport')">Batal</button>
-                <button type="submit" class="btn-admin-danger">Save</button>
-            </div>
-        </form>
     </div>
 </div>
 
@@ -138,18 +150,19 @@ Component::include('admin/header', [
             image.alt = `Bukti ${index + 1}`;
             image.width = 90;
             image.height = 90;
-            image.className = 'admin-evidence-thumb';
+            image.className = 'rounded border';
             link.append(image);
             gallery.append(link);
         });
         const decision = report.keputusan || 'Suspend';
         document.querySelectorAll('#tinjauReportForm input[name="decision"]').forEach(input => input.checked = input.value === decision);
-        openModal('modalTinjauReport');
+        showModal('modalTinjauReport');
     }
 
     new DataTable(reportTable, {
         processing: true,
         serverSide: true,
+        columnDefs: [{ targets: '_all', className: 'dt-center' }],
         ajax: queryUrl + '?query=table',
         columns: [{
                 data: null,
@@ -177,7 +190,7 @@ Component::include('admin/header', [
             },
             {
                 data: 'status',
-                render: value => `<span class="admin-badge ${value === 'Menunggu' ? 'admin-badge-warning' : value === 'Diabaikan' ? 'admin-badge-neutral' : 'admin-badge-success'}">${esc(value || '-')}</span>`
+                render: value => `<span class="badge ${value === 'Menunggu' ? 'text-bg-warning' : value === 'Diabaikan' ? 'text-bg-secondary' : 'text-bg-success'}">${esc(value || '-')}</span>`
             },
             {
                 data: 'created_at',
@@ -193,12 +206,13 @@ Component::include('admin/header', [
                 data: null,
                 orderable: false,
                 searchable: false,
-                render: (_data, _type, row) => `<div class="admin-action-group"><button type="button" class="btn-action btn-action-edit report-detail-button" data-id="${Number(row.id)}"><i data-lucide="eye" aria-hidden="true"></i>Detail</button><form method="post" action="<?= esc(route('/admin/laporan/post')) ?>" class="report-delete-form"><input type="hidden" name="target" value="delete"><input type="hidden" name="id" value="${Number(row.id)}"><button type="submit" class="btn-action btn-action-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Hapus</button></form></div>`
+                render: (_data, _type, row) => `<div class="d-inline-flex gap-2"><button type="button" class="btn btn-sm btn-secondary rounded-3" data-action="detail" data-id="${Number(row.id)}" data-bs-toggle="tooltip" data-bs-title="Detail" aria-label="Detail"><i data-lucide="eye" aria-hidden="true"></i></button><form method="post" action="<?= esc(route('/admin/laporan/post')) ?>" class="d-inline" data-delete-form><input type="hidden" name="target" value="delete"><input type="hidden" name="id" value="${Number(row.id)}"><button type="submit" class="btn btn-sm btn-danger rounded-3" data-bs-toggle="tooltip" data-bs-title="Hapus" aria-label="Hapus"><i data-lucide="trash-2" aria-hidden="true"></i></button></form></div>`
             }
         ],
         drawCallback: () => {
             lucide.createIcons();
-            document.querySelectorAll('.report-delete-form').forEach(form => {
+            initTooltips();
+            document.querySelectorAll('[data-delete-form]').forEach(form => {
                 if (form.dataset.confirmBound) return;
                 form.dataset.confirmBound = 'true';
                 form.addEventListener('submit', async event => {
@@ -232,7 +246,7 @@ Component::include('admin/header', [
     });
 
     reportTable.addEventListener('click', async event => {
-        const button = event.target.closest('.report-detail-button[data-id]');
+        const button = event.target.closest('[data-action="detail"][data-id]');
         if (!button) return;
         button.disabled = true;
         try {

@@ -56,18 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-function openModal(id) {
-    document.getElementById(id)?.classList.add('open');
-}
-
-function closeModal(id) {
-    document.getElementById(id)?.classList.remove('open');
-}
-
-
-window.addEventListener('click', event => {
-    if (event.target.classList?.contains('admin-modal-backdrop')) event.target.classList.remove('open');
-});
-window.addEventListener('keydown', event => {
-    if (event.key === 'Escape') document.querySelectorAll('.admin-modal-backdrop.open').forEach(modal => modal.classList.remove('open'));
-});
+const showModal = id => bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
+// Table cells are re-rendered on every draw, so tooltips are (re)initialised from
+// the drawCallback. `container: 'body'` keeps them out of the scrolling table box.
+const initTooltips = root => (root ?? document).querySelectorAll('[data-bs-toggle="tooltip"]')
+    .forEach(el => bootstrap.Tooltip.getOrCreateInstance(el, { container: 'body' }));

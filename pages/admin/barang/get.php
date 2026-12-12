@@ -8,48 +8,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     redirect('/admin/barang', 303);
 }
 
-function edit_product(): ?array
+function detail(): ?array
 {
     $id = (int) ($_GET['id'] ?? 0);
     $product = DB::fetch(DB::query(
-        "SELECT p.product_id AS id,
-            p.item_name AS nama,
-            COALESCE(seller.name, '') AS penjual,
-            COALESCE(btrim(regexp_replace(regexp_replace(p.description, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')), '') AS description,
-            p.price,
-            p.original_price,
-            COALESCE(p.delivery_methods, '') AS delivery_method,
-            p.status,
-            COALESCE(p.moderation_note, '') AS note
-         FROM products p
-         LEFT JOIN LATERAL (
-             SELECT name
-             FROM user_profiles
-             WHERE user_id = p.user_id
-             ORDER BY profile_id DESC
-             LIMIT 1
-         ) seller ON TRUE
-         WHERE p.product_id = ?",
+        'SELECT d.id,
+            d.title AS nama,
+            d.seller_name AS penjual,
+            d.description_display AS description,
+            d.price,
+            d.original_price,
+            COALESCE(p.delivery_methods, \'\') AS delivery_method,
+            d.lifecycle,
+            d.lifecycle_label
+         FROM v_product_display d
+         JOIN products p ON p.product_id = d.id
+         WHERE d.id = ?',
         [$id]
     ));
     if (!$product) {
         return null;
     }
-    // The modal writes this with textContent, so decode the entities that
-    // Quill left in the stored markup.
-    $product['description'] = html_entity_decode((string) $product['description'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $product['requests'] = DB::query(
-        "SELECT COALESCE(buyer.name, '') AS pembeli,
-            COALESCE(buyer.campus, '') AS kampus,
-            r.created_at AS waktu,
-            r.status AS status
-         FROM requests r
-         LEFT JOIN user_profiles buyer ON buyer.user_id = r.user_id
-         WHERE r.product_id = ?
-         ORDER BY r.transaction_id",
-        [$id],
-        'fetchAll'
-    );
+    // The modal writes this with textContent, so drop the markup Quill left in
+    // the stored description and decode the entities around it.
+    $product['description'] = html_entity_decode(strip_tags((string) $product['description']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     return $product;
 }
 
@@ -64,40 +46,30 @@ function table(): array
         ? trim($searchInput['value'])
         : '';
 
-    $from = " FROM products p
-        LEFT JOIN user_profiles up ON up.user_id = p.user_id
-        LEFT JOIN categories c ON c.categories_id = p.category_id";
+    $from = ' FROM v_product_display d';
     $whereSql = '';
     $bindings = [];
     if ($search !== '') {
-        $whereSql = " WHERE (
-            p.item_name ILIKE :search_name
-            OR COALESCE(up.name, '') ILIKE :search_seller
-            OR COALESCE(c.category_name, '') ILIKE :search_category
-        )";
+        $whereSql = " WHERE (d.title ILIKE :search_name
+            OR d.seller_name ILIKE :search_seller
+            OR d.category ILIKE :search_category)";
         $term = '%' . $search . '%';
         $bindings = [':search_name' => $term, ':search_seller' => $term, ':search_category' => $term];
     }
 
-    $total = (int) DB::fetch(DB::query('SELECT COUNT(*) AS total FROM products'))['total'];
+    $total = (int) DB::fetch(DB::query('SELECT COUNT(*) AS total FROM v_product_display'))['total'];
     $filtered = (int) DB::fetch(DB::query('SELECT COUNT(*) AS total' . $from . $whereSql, $bindings))['total'];
-    $orderColumns = [
-        0 => 'p.product_id',
-        1 => 'p.item_name',
-        2 => "COALESCE(up.name, '')",
-        3 => "COALESCE(c.category_name, '')",
-        4 => 'p.status',
-    ];
+    $orderColumns = [0 => 'd.id', 1 => 'd.title', 2 => 'd.seller_name', 3 => 'd.category', 4 => 'd.lifecycle_label'];
     $orderIndex = (int) ($_GET['order'][0]['column'] ?? 0);
-    $order = $orderColumns[$orderIndex] ?? 'p.product_id';
+    $order = $orderColumns[$orderIndex] ?? 'd.id';
     $direction = strtolower((string) ($_GET['order'][0]['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
     $rows = DB::query(
-        "SELECT p.product_id AS id,
-            p.item_name AS nama,
-            COALESCE(up.name, '') AS penjual,
-            COALESCE(c.category_name, '') AS kategori,
-            p.status,
-            COALESCE(p.moderation_note, '') AS note
+        "SELECT d.id,
+            d.title AS nama,
+            d.seller_name AS penjual,
+            d.category AS kategori,
+            d.lifecycle,
+            d.lifecycle_label
          {$from}{$whereSql}
          ORDER BY {$order} {$direction} LIMIT :limit OFFSET :offset",
         [...$bindings, ':limit' => $length, ':offset' => $start],
@@ -116,8 +88,8 @@ function handle(): void
     $query = $_GET['query'] ?? 'table';
 
     try {
-        if ($query === 'edit-product') {
-            $data = edit_product();
+        if ($query === 'detail') {
+            $data = detail();
             if ($data === null) {
                 response_json(['error' => 'Barang tidak ditemukan.'], 404);
             }
