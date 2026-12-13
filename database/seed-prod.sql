@@ -1,9 +1,7 @@
--- Users Dummy (password: admin@pasarkampus.local = pasarkampus123, others = 123456789)
 INSERT INTO users ("email", "password", "role")
 VALUES
 ('admin@pasarkampus.local', '$2y$10$bygWf7r/TDEp8SxIdSNXJ.xjuMKSgzzRnCbZ.XeAV47dwnT4XKUcy', 'admin');
 
--- Category Dummy
 INSERT INTO categories 
 ("category_name")
 VALUES
@@ -14,7 +12,6 @@ VALUES
 ('Pakaian'),
 ('Lainnya');
 
--- Campus Dummy (Kota Malang)
 INSERT INTO campuses ("campus_name")
 VALUES
 ('Universitas Brawijaya'),
