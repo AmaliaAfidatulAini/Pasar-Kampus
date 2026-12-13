@@ -129,7 +129,7 @@ function create(): void
 function update(): void
 {
     $id = (int) ($_POST['id'] ?? 0);
-    $user = DB::fetch(DB::query('SELECT role FROM users WHERE user_id = ? AND deleted_at IS FALSE', [$id]));
+    $user = DB::fetch(DB::query('SELECT role, account_status FROM users WHERE user_id = ? AND deleted_at IS FALSE', [$id]));
     if (!$user) {
         throw new InvalidArgumentException('Pengguna tidak ditemukan.');
     }
@@ -167,12 +167,25 @@ function update(): void
         throw new InvalidArgumentException($conflict);
     }
 
+    // updated_at adalah awal sanksi bila akun berstatus Suspend, basis hitung
+    // otomatis aktif kembali setelah 2 minggu. Editan lain (email/role/password)
+    // pada akun yang tetap tersuspend tidak boleh menggulir jam tersebut.
+    $preserveSanctionClock = ($result->role === 'Mahasiswa')
+        && isset($result->status) && $result->status === 'Suspend'
+        && ($user['account_status'] ?? '') === 'Suspend';
+
     DB::connection()->beginTransaction();
     try {
         if (isset($result->password)) {
-            DB::query('UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?', [password_hash($result->password, PASSWORD_DEFAULT), $id]);
+            $query = $preserveSanctionClock
+                ? 'UPDATE users SET password = ? WHERE user_id = ?'
+                : 'UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?';
+            DB::query($query, [password_hash($result->password, PASSWORD_DEFAULT), $id]);
         }
-        DB::query('UPDATE users SET email = ?, role = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?', [$result->email, $result->role === 'Admin' ? 'admin' : 'user', $id]);
+        $query = $preserveSanctionClock
+            ? 'UPDATE users SET email = ?, role = ? WHERE user_id = ?'
+            : 'UPDATE users SET email = ?, role = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?';
+        DB::query($query, [$result->email, $result->role === 'Admin' ? 'admin' : 'user', $id]);
         if ($existingProfile) {
             $profileId = (int) $existingProfile['profile_id'];
             DB::query(
@@ -190,9 +203,7 @@ function update(): void
 
         if ($result->role === 'Mahasiswa') {
             $reason = is_string($_POST['reason'] ?? null) ? trim($_POST['reason']) : '';
-            if ($result->status === 'Suspend' && ($user['account_status'] ?? '') === 'Suspend') {
-                // Pertahankan updated_at saat suspend masih aktif: updated_at adalah awal
-                // sanksi, basis hitung otomatis aktif kembali setelah 2 minggu.
+            if ($preserveSanctionClock) {
                 DB::query('UPDATE users SET account_status = ?, notes = ? WHERE user_id = ?', [$result->status, $reason, $id]);
             } else {
                 DB::query(
