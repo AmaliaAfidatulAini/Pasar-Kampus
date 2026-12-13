@@ -10,3 +10,6 @@ Dockerfile
 .dockerignore
 
 public/uploads/*
+
+AGENTS.md
+PRD.md
