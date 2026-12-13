@@ -113,14 +113,39 @@ class Session
 			return;
 		}
 
-		if (in_array($session['account_status'] ?? 'Aktif', ['Suspend', 'Banned'], true)) {
-			$status = $session['account_status'];
+		$user = DB::fetch(DB::query(
+			"SELECT user_id, account_status, updated_at, notes FROM users
+			 WHERE user_id = ? AND (deleted_at IS FALSE OR deleted_at IS NULL)",
+			[(int) $session['user_id']]
+		));
+
+		if (!$user) {
 			self::destroy();
-			flash('error', "Akses ditolak. Akun Anda sedang dalam status {$status}.");
+			flash('error', 'Sesi berakhir. Akun tidak ditemukan.');
 			redirect('/login', 302);
 			return;
 		}
 
+		$status = release_expired_suspend($user);
+		if ($status === 'Banned') {
+			self::destroy();
+			flash('error', "Akses ditolak. Akun Anda sedang dalam status Banned.");
+			redirect('/login', 302);
+			return;
+		}
+		if ($status === 'Suspend') {
+			self::destroy();
+			flash('error', suspend_block_message($user));
+			redirect('/login', 302);
+			return;
+		}
+
+		// Reaktivasi (atau status sudah Aktif): sinkronkan sesi supaya require_profile()
+		// (membaca $session['account_status']) menilai dengan status segar.
+		if (($session['account_status'] ?? '') !== 'Aktif') {
+			$_SESSION['account_status'] = 'Aktif';
+		}
+		$session['account_status'] = 'Aktif';
 		return $session;
 	}
 

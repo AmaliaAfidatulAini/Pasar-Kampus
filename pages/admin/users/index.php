@@ -134,7 +134,7 @@ $session = Session::get();
                                 </div>
                                 <div class="form-check">
                                     <input type="radio" class="form-check-input" name="status" value="Suspend" id="userStatusSuspend">
-                                    <label class="form-check-label" for="userStatusSuspend"><strong>Suspend</strong> - Akun dibekukan sementara karena peringatan/pelanggaran</label>
+                                    <label class="form-check-label" for="userStatusSuspend"><strong>Suspend</strong> - Akun dibekukan sementara karena peringatan/pelanggaran. Otomatis aktif kembali setelah 2 minggu</label>
                                 </div>
                                 <div class="form-check">
                                     <input type="radio" class="form-check-input" name="status" value="Banned" id="userStatusBanned">

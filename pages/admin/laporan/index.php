@@ -71,7 +71,7 @@ Component::include('admin/header', [
                             </div>
                             <div class="form-check">
                                 <input type="radio" class="form-check-input" name="decision" value="Suspend" id="decisionSuspend" required>
-                                <label class="form-check-label" for="decisionSuspend"><strong>Suspend Akun Terlapor</strong><br> Sanksi Sementara &amp; Peringatan</label>
+                                <label class="form-check-label" for="decisionSuspend"><strong>Suspend Akun Terlapor</strong><br> Sanksi Sementara &amp; Peringatan — otomatis aktif kembali setelah 2 minggu</label>
                             </div>
                             <div class="form-check">
                                 <input type="radio" class="form-check-input" name="decision" value="Banned" id="decisionBanned" required>

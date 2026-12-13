@@ -65,12 +65,13 @@ function process(): void
 
     $accountStatus = $user['account_status'] ?? 'Aktif';
     if ($accountStatus === 'Suspend') {
-        $msg = 'Akun Anda sedang ditangguhkan (Suspend).';
-        if (!empty($user['notes'])) {
-            $msg .= ' Alasan: ' . $user['notes'];
+        $newStatus = release_expired_suspend($user);
+        if ($newStatus === 'Suspend') {
+            flash('error', suspend_block_message($user));
+            return;
         }
-        flash('error', $msg);
-        return;
+        $user['account_status'] = 'Aktif';
+        $accountStatus = 'Aktif';
     }
 
     if ($accountStatus === 'Banned') {

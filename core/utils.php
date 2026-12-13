@@ -166,3 +166,44 @@ function sanitize_rich_text(string $html): string
 
     return trim($html);
 }
+
+/**
+ * Suspend > 2 minggu → kembalikan ke Aktif; return status terbaru.
+ */
+function release_expired_suspend(array $user): string
+{
+    if (($user['account_status'] ?? '') !== 'Suspend') {
+        return $user['account_status'] ?? 'Aktif';
+    }
+
+    $suspendAt = strtotime((string) ($user['updated_at'] ?? ''));
+    if ($suspendAt === false || (time() - $suspendAt) <= 14 * 86400) {
+        return 'Suspend'; // belum lewat atau updated_at tidak bisa diparsing → tetap blokir
+    }
+
+    DB::query(
+        "UPDATE users SET account_status = 'Aktif', notes = NULL, updated_at = CURRENT_TIMESTAMP
+         WHERE user_id = ? AND account_status = 'Suspend'",
+        [(int) $user['user_id']]
+    );
+
+    return 'Aktif';
+}
+
+/**
+ * Pesan blokir login: tanggal berakhir sanksi + alasan.
+ */
+function suspend_block_message(array $user): string
+{
+    $suspendAt = strtotime((string) ($user['updated_at'] ?? ''));
+    $until = $suspendAt !== false
+        ? date('d-m-Y', $suspendAt + 14 * 86400)
+        : '...';
+
+    $msg = 'Akun Anda ditangguhkan sampai ' . $until;
+    if (!empty($user['notes'])) {
+        $msg .= ' - Alasan : ' . $user['notes'];
+    }
+
+    return $msg;
+}
