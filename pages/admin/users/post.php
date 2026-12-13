@@ -190,7 +190,16 @@ function update(): void
 
         if ($result->role === 'Mahasiswa') {
             $reason = is_string($_POST['reason'] ?? null) ? trim($_POST['reason']) : '';
-            DB::query('UPDATE users SET account_status = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?', [$result->status, $result->status === 'Aktif' ? null : $reason, $id]);
+            if ($result->status === 'Suspend' && ($user['account_status'] ?? '') === 'Suspend') {
+                // Pertahankan updated_at saat suspend masih aktif: updated_at adalah awal
+                // sanksi, basis hitung otomatis aktif kembali setelah 2 minggu.
+                DB::query('UPDATE users SET account_status = ?, notes = ? WHERE user_id = ?', [$result->status, $reason, $id]);
+            } else {
+                DB::query(
+                    'UPDATE users SET account_status = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?',
+                    [$result->status, $result->status === 'Aktif' ? null : $reason, $id]
+                );
+            }
         }
         DB::connection()->commit();
     } catch (Throwable $error) {
