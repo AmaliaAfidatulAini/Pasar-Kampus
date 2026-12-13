@@ -104,6 +104,16 @@ class Session
 		return is_array($session) && (int) ($session['user_id'] ?? 0) > 0;
 	}
 
+	/**
+	 * A blocked account's flash must survive the redirect to /login, so the
+	 * session is kept and only the identity keys are dropped — destroy() would
+	 * wipe the flash queue with the session store.
+	 */
+	private static function drop_identity(): void
+	{
+		unset($_SESSION['user_id'], $_SESSION['role'], $_SESSION['account_status']);
+	}
+
 	public static function is_auth(string $redirect = '/login', int $response_code = 302)
 	{
 		$session = self::get();
@@ -120,22 +130,22 @@ class Session
 		));
 
 		if (!$user) {
-			self::destroy();
 			flash('error', 'Sesi berakhir. Akun tidak ditemukan.');
+			self::drop_identity();
 			redirect('/login', 302);
 			return;
 		}
 
 		$status = release_expired_suspend($user);
 		if ($status === 'Banned') {
-			self::destroy();
 			flash('error', "Akses ditolak. Akun Anda sedang dalam status Banned.");
+			self::drop_identity();
 			redirect('/login', 302);
 			return;
 		}
 		if ($status === 'Suspend') {
-			self::destroy();
 			flash('error', suspend_block_message($user));
+			self::drop_identity();
 			redirect('/login', 302);
 			return;
 		}
